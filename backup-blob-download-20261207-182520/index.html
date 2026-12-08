@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0a16">
+  <meta name="description" content="Convert videos you own or are authorized to use into MP3 or WAV audio. Local file upload, private link checks, and clear download controls.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ANILA Audio Downloader">
+  <meta property="og:description" content="A responsible audio workspace for converting your authorized media into MP3 or WAV.">
+  <title>ANILA Audio Downloader — Convert authorized media</title>
+  <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/script.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="ANILA Audio Downloader home">
+        <img src="/static/brand.svg" alt="" width="44" height="44">
+        <span>ANILA <span class="brand-light">AUDIO</span></span>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="primary-nav" id="primaryNav" aria-label="Main navigation">
+        <a href="#converter">Converter</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#faq">FAQ</a>
+        <a href="/about">About</a>
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme">
+          <span aria-hidden="true">☼</span><span class="theme-label">Light mode</span>
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-mark"></span> YOUR AUDIO WORKSPACE</p>
+          <h1 id="heroTitle">Make room for<br><span>what you hear.</span></h1>
+          <p class="hero-subtitle">Convert video you own or are authorized to process into audio that’s ready to take anywhere.</p>
+          <div class="hero-points">
+            <span><span class="check-mark">✓</span> MP3 + WAV</span>
+            <span><span class="check-mark">✓</span> Private by design</span>
+            <span><span class="check-mark">✓</span> No account needed</span>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-glow"></div>
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="soundwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <img src="/static/brand.svg" alt="" width="180" height="180">
+          <span class="art-caption">SOUND, SIMPLIFIED</span>
+        </div>
+      </section>
+
+      <section class="converter-section" id="converter" aria-labelledby="converterTitle">
+        <div class="section-heading">
+          <div><p class="eyebrow">THE CONVERTER</p><h2 id="converterTitle">Start with your media</h2></div>
+          <span class="privacy-chip"><span class="privacy-dot"></span> Files removed after processing</span>
+        </div>
+
+        <div class="converter-card">
+          <div class="converter-tabs" role="tablist" aria-label="Choose a source">
+            <button type="button" class="source-tab is-active" id="fileTab" role="tab" aria-selected="true" aria-controls="filePanel">
+              <span class="tab-icon" aria-hidden="true">↥</span> Upload a video
+            </button>
+            <button type="button" class="source-tab" id="linkTab" role="tab" aria-selected="false" aria-controls="linkPanel">
+              <span class="tab-icon link-icon" aria-hidden="true">↗</span> Check a link
+            </button>
+          </div>
+
+          <div id="filePanel" class="source-panel" role="tabpanel" aria-labelledby="fileTab">
+            <div class="upload-layout">
+              <div>
+                <h3>Choose a video to convert</h3>
+                <p class="panel-description">Use a video file you own or have permission to process. Your upload is deleted after conversion.</p>
+                <label class="drop-zone" id="dropZone" for="mediaFile">
+                  <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+                  <span class="drop-title" id="dropTitle">Drop a video here or <strong>browse files</strong></span>
+                  <span class="drop-hint">MP4, MOV, MKV, WebM, AVI and more · Up to 200 MB</span>
+                  <input id="mediaFile" type="file" accept=".3gp,.avi,.m4v,.mkv,.mov,.mp4,.mpeg,.mpg,.ogv,.ts,.webm,.wmv,video/*">
+                </label>
+                <div class="file-summary hidden" id="fileSummary" aria-live="polite">
+                  <span class="file-symbol" aria-hidden="true">▣</span>
+                  <span class="file-info"><strong id="fileName"></strong><small id="fileSize"></small></span>
+                  <button type="button" class="icon-button" id="clearFile" aria-label="Remove selected file">×</button>
+                </div>
+              </div>
+              <aside class="format-box" aria-label="Audio output format">
+                <label class="format-label" for="outputFormat">OUTPUT FORMAT</label>
+                <select id="outputFormat" class="format-select">
+                  <option value="mp3">MP3 <span>· Small, widely supported</span></option>
+                  <option value="wav">WAV · Uncompressed audio</option>
+                </select>
+                <p>MP3 is great for everyday listening. Choose WAV for uncompressed audio.</p>
+                <button class="button button-primary convert-button" type="button" id="convertButton" disabled>
+                  <span>Convert to audio</span><span aria-hidden="true">↗</span>
+                </button>
+              </aside>
+            </div>
+
+            <div class="conversion-result hidden" id="conversionResult">
+              <div class="result-topline"><span class="result-state" id="resultState">Preparing conversion</span><span id="progressLabel">0%</span></div>
+              <progress class="progress-track" id="conversionProgress" aria-label="Audio conversion progress" value="0" max="100"></progress>
+              <p class="result-message" id="conversionMessage" aria-live="polite"></p>
+              <div class="audio-output hidden" id="audioOutput">
+                <audio id="audioPreview" controls preload="metadata">Your browser does not support audio playback.</audio>
+                <button class="button button-primary download-button" id="downloadButton" type="button" disabled>
+                  <span>Download audio</span><span aria-hidden="true">↓</span>
+                </button>
+              </div>
+            </div>
+            <p class="inline-status" id="uploadStatus" role="status" aria-live="polite"></p>
+          </div>
+
+          <div id="linkPanel" class="source-panel hidden" role="tabpanel" aria-labelledby="linkTab">
+            <h3>Check a public link</h3>
+            <p class="panel-description">See which platform a link belongs to and open its official website. Links are checked without fetching their content.</p>
+            <label for="sourceUrl" class="field-label">VIDEO OR MEDIA URL</label>
+            <div class="url-input-wrap">
+              <span class="url-leading-icon" aria-hidden="true">↗</span>
+              <input id="sourceUrl" class="url-input" type="url" autocomplete="url" maxlength="2048" placeholder="https://…" aria-describedby="urlHelp linkStatus">
+              <button type="button" class="url-clear" id="clearUrl" aria-label="Clear URL" title="Clear URL">×</button>
+            </div>
+            <p class="field-help" id="urlHelp">YouTube, Instagram, and public website links are recognized. No media is downloaded from links.</p>
+            <div class="link-format-row">
+              <label for="linkOutputFormat" class="field-label">AUDIO OUTPUT</label>
+              <select id="linkOutputFormat" class="format-select" aria-label="Audio output format">
+                <option value="mp3">MP3 · Widely supported</option>
+                <option value="wav">WAV · Uncompressed</option>
+              </select>
+            </div>
+            <div class="link-actions">
+              <button type="button" class="button button-primary" id="checkLinkButton">Get download options <span aria-hidden="true">↗</span></button>
+              <button type="button" class="button button-quiet" id="pasteButton">Paste from clipboard</button>
+            </div>
+            <div class="link-result hidden" id="linkResult" aria-live="polite">
+              <div class="platform-badge" id="platformBadge">LINK</div>
+              <div class="link-result-copy"><strong id="linkResultTitle"></strong><p id="linkResultMessage"></p></div>
+              <button type="button" id="copyLinkButton" class="button button-quiet copy-button">Copy link</button>
+              <a id="officialLink" class="button button-secondary hidden" href="#" target="_blank" rel="noopener noreferrer">Open official site <span aria-hidden="true">↗</span></a>
+            </div>
+            <p class="inline-status" id="linkStatus" role="status" aria-live="polite"></p>
+            <div class="link-notice"><span aria-hidden="true">ⓘ</span><p><strong>Why no direct social downloads?</strong> Platform terms and copyright rules vary. ANILA does not bypass login, DRM, access controls, or download restrictions. To convert authorized media, upload a local copy you’re permitted to use.</p></div>
+          </div>
+        </div>
+        <p class="ad-slot" aria-label="Advertisement placement">Advertisement placement · Optional, non-intrusive</p>
+      </section>
+
+      <section class="history-section" aria-labelledby="historyTitle">
+        <div class="history-heading"><div><p class="eyebrow">ON THIS DEVICE</p><h2 id="historyTitle">Recent conversions</h2></div><button type="button" class="text-button" id="clearHistory">Clear history</button></div>
+        <div class="history-empty" id="historyEmpty"><span aria-hidden="true">◷</span><p>Your recent conversions will appear here.</p></div>
+        <ul class="history-list" id="historyList" aria-label="Recent conversions"></ul>
+        <p class="history-note">History stays in this browser only. Temporary audio files are available for up to 24 hours.</p>
+      </section>
+
+      <section class="how-section" id="how-it-works">
+        <div class="section-heading"><div><p class="eyebrow">A FEW SIMPLE STEPS</p><h2>Audio in three steps</h2></div><p class="section-aside">No account, no complicated setup.</p></div>
+        <div class="steps-grid">
+          <article class="step-card"><span class="step-number">01</span><div class="step-icon" aria-hidden="true">↥</div><h3>Choose your video</h3><p>Pick a local video you own or are authorized to convert. Files up to 200 MB are supported.</p></article>
+          <article class="step-card"><span class="step-number">02</span><div class="step-icon waveform-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h3>Pick an audio format</h3><p>Choose MP3 for convenient playback or WAV for uncompressed audio.</p></article>
+          <article class="step-card"><span class="step-number">03</span><div class="step-icon" aria-hidden="true">↓</div><h3>Preview and save</h3><p>Listen to your result, then download it. Your original upload is removed after processing.</p></article>
+        </div>
+      </section>
+
+      <section class="faq-section" id="faq">
+        <div class="section-heading"><div><p class="eyebrow">GOOD TO KNOW</p><h2>Frequently asked</h2></div></div>
+        <div class="faq-grid">
+          <details><summary>Can I download audio from YouTube or Instagram?</summary><p>No. ANILA checks a link’s format and identifies supported platform domains, but does not fetch social media content or provide a download option. Use official platform features and only convert a local copy when you have permission.</p></details>
+          <details><summary>Where are my files processed?</summary><p>Uploaded video is sent to the server hosting this ANILA instance for FFmpeg conversion. The source upload is deleted after the conversion attempt. Converted audio is temporary and cleaned up within 24 hours.</p></details>
+          <details><summary>Which video files can I upload?</summary><p>Common video formats such as MP4, MOV, MKV, WebM, AVI, M4V, MPEG, and WMV are accepted, up to 200 MB. The file must contain a readable audio track.</p></details>
+          <details><summary>Why did my conversion fail?</summary><p>The file may be damaged, unsupported, or missing an audio track. Try another permitted video, check that FFmpeg is installed correctly, and keep the file under the size limit.</p></details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-main">
+        <a class="brand footer-brand" href="/"><img src="/static/brand.svg" alt="" width="38" height="38"><span>ANILA <span class="brand-light">AUDIO</span></span></a>
+        <p>Make something good out of the sound.</p>
+        <nav class="footer-links" aria-label="Policies and information">
+          <a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/copyright">Copyright</a>
+        </nav>
+      </div>
+      <div class="footer-bottom"><span>© <span id="year"></span> ANILA Audio Downloader</span><span>Use only media you own or are authorized to process.</span></div>
+    </footer>
+  </div>
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

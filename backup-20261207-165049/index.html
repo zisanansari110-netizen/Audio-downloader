@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d1c">
+<title>ANILA Audio Downloader</title>
+<style>
+:root{--bg:#090d1c;--panel:#111a31;--line:#263657;--text:#f4f7ff;--muted:#9eacc8;--a:#7c5cff;--b:#20d5c2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1c2450 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+.wrap{width:min(960px,92%);margin:auto;padding:28px 0 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.2px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;font-size:22px;box-shadow:0 8px 28px #5140bd55}
+.tag{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:#c3d0ed;font-size:12px}
+.hero{text-align:center;padding:62px 10px 30px}.eyebrow{color:var(--b);font-weight:700;font-size:12px;letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(34px,7vw,58px);line-height:1.06;margin:14px 0;background:linear-gradient(90deg,#fff,#b6baff 55%,#71f1dc);color:transparent;background-clip:text}
+.sub{color:var(--muted);max-width:650px;margin:0 auto}
+.card{background:linear-gradient(145deg,#141f3aee,#0e172beF);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 24px 80px #0005}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}.tab{border:1px solid var(--line);background:#0c1428;color:#c5d1eb;border-radius:12px;padding:10px 14px;font-weight:650}.tab.active{background:#302663;border-color:#7664da;color:#fff}
+label{display:block;font-weight:700;margin:14px 0 8px}.field{width:100%;padding:15px 16px;border-radius:13px;border:1px solid #34476d;background:#091226;color:white;font:inherit;outline:none}.field:focus{border-color:#8875ff;box-shadow:0 0 0 3px #806cff22}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btn{border:0;border-radius:13px;padding:13px 18px;font:700 15px system-ui;cursor:pointer}.primary{background:linear-gradient(100deg,var(--a),#477eea);color:white}.secondary{background:#1a2947;color:#dce7ff;border:1px solid #34476d}.btn:disabled{opacity:.45;cursor:not-allowed}
+.notice{margin-top:16px;padding:13px 15px;border:1px solid #67552d;background:#2b2415;color:#f2dca7;border-radius:13px;font-size:13px}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.drop{border:1.5px dashed #52658e;border-radius:16px;padding:26px;text-align:center;background:#0b152b}.drop strong{display:block;margin:8px}.drop input{max-width:100%;color:var(--muted)}
+.status{margin-top:14px;color:#a9f3df;font-size:14px;min-height:22px}video{width:100%;max-height:280px;background:#050812;border-radius:12px;margin-top:15px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}.step{border:1px solid var(--line);border-radius:15px;padding:15px;background:#0d162b}.step b{display:block;margin-bottom:5px}.step span{font-size:13px;color:var(--muted)}
+footer{text-align:center;color:#8291b0;font-size:12px;padding:28px 0 0}
+@media(max-width:650px){.steps{grid-template-columns:1fr}.hero{padding-top:42px}.top{align-items:flex-start}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand"><div class="logo">♫</div><span>ANILA Audio Downloader</span></div><span class="tag">FREE • BROWSER TOOL</span></header>
+<section class="hero"><div class="eyebrow">Your audio workspace</div><h1>Audio, made simple.</h1><p class="sub">Convert media you own or have permission to use. Choose a local video file to extract its audio in your browser.</p></section>
+<section class="card">
+<div class="tabs"><button class="tab active" id="fileTab">Convert a video file</button><button class="tab" id="linkTab">Paste a link</button></div>
+<div id="filePanel">
+<label for="mediaFile">Choose a video from your device</label>
+<div class="drop"><div style="font-size:30px">⬆</div><strong>Select your video file</strong><input id="mediaFile" type="file" accept="video/*"></div>
+<p class="muted">The file is processed locally in your browser. It is not uploaded to our server. Output format: WebM audio (browser support varies).</p>
+<video id="preview" controls class="hidden"></video>
+<div class="actions"><button class="btn primary" id="convertBtn" disabled>Extract audio</button><a class="btn secondary hidden" id="downloadBtn" download="anila-audio.webm">Download audio</a></div>
+<div class="status" id="status" aria-live="polite"></div>
+</div>
+<div id="linkPanel" class="hidden">
+<label for="url">Instagram / YouTube / media link</label><input class="field" id="url" type="url" placeholder="Paste a video link here">
+<div class="actions"><button class="btn primary" id="checkBtn">Check link</button></div>
+<div class="notice">This site does not download or extract audio directly from Instagram or YouTube links. Those platforms have their own terms and copyright rules. For a permitted video, save a copy using the platform's authorized options, then use the file converter tab.</div>
+<div class="status" id="linkStatus" aria-live="polite"></div>
+</div>
+</section>
+<section class="steps"><div class="step"><b>01 · Select</b><span>Choose a video file stored on your device.</span></div><div class="step"><b>02 · Convert</b><span>Play and capture its audio track in your browser.</span></div><div class="step"><b>03 · Save</b><span>Download the extracted audio file.</span></div></section>
+<footer>© <span id="year"></span> ANILA Audio Downloader · Use only content you own or are authorized to use.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fileTab=$('fileTab'),linkTab=$('linkTab'),filePanel=$('filePanel'),linkPanel=$('linkPanel');
+function show(which){const f=which==='file';filePanel.classList.toggle('hidden',!f);linkPanel.classList.toggle('hidden',f);fileTab.classList.toggle('active',f);linkTab.classList.toggle('active',!f)}
+fileTab.onclick=()=>show('file');linkTab.onclick=()=>show('link');
+$('year').textContent=new Date().getFullYear();
+let selected=null;
+$('mediaFile').addEventListener('change',e=>{
+ selected=e.target.files[0]||null;$('downloadBtn').classList.add('hidden');$('status').textContent='';
+ $('convertBtn').disabled=!selected;
+ if(selected){const video=$('preview');video.src=URL.createObjectURL(selected);video.classList.remove('hidden');}
+});
+$('convertBtn').addEventListener('click',async()=>{
+ if(!selected)return;
+ const video=$('preview');const status=$('status');const btn=$('convertBtn');
+ if(!video.captureStream&&!video.mozCaptureStream){status.textContent='This browser does not support local video audio capture. Try the latest Chrome or Edge on a computer.';return;}
+ btn.disabled=true;$('downloadBtn').classList.add('hidden');status.textContent='Preparing audio capture…';
+ try{
+   video.pause();video.currentTime=0;
+   const stream=(video.captureStream||video.mozCaptureStream).call(video);
+   const tracks=stream.getAudioTracks();
+   if(!tracks.length){status.textContent='No audio track was found in this video.';btn.disabled=false;return;}
+   const audioStream=new MediaStream(tracks);
+   const mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm';
+   const recorder=new MediaRecorder(audioStream,{mimeType:mime});const chunks=[];
+   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+   recorder.onstop=()=>{
+     const blob=new Blob(chunks,{type:'audio/webm'});const link=$('downloadBtn');
+     link.href=URL.createObjectURL(blob);link.classList.remove('hidden');status.textContent='Audio is ready. Select Download audio to save it.';btn.disabled=false;
+     stream.getTracks().forEach(t=>t.stop());
+   };
+   recorder.start();status.textContent='Extracting audio… keep this tab open while the video plays.';
+   await video.play();
+   video.onended=()=>{if(recorder.state!=='inactive')recorder.stop();};
+ }catch(err){status.textContent='Could not convert this file in the current browser. Try another supported video file.';btn.disabled=false;}
+});
+$('checkBtn').onclick=()=>{
+ const value=$('url').value.trim();
+ try{const u=new URL(value);if(!['http:','https:'].includes(u.protocol))throw new Error();$('linkStatus').textContent='Link format looks valid. Direct extraction is not supported; use an authorized copy of the video in the converter tab.';}
+ catch{$('linkStatus').textContent='Please paste a valid http or https link.';}
+};
+</script></body></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0a16">
+  <meta name="description" content="{{ description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ title }} · ANILA Audio Downloader">
+  <meta property="og:description" content="{{ description }}">
+  <title>{{ title }} · ANILA Audio Downloader</title>
+  <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/script.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="ANILA Audio Downloader home"><img src="/static/brand.svg" alt="" width="44" height="44"><span>ANILA <span class="brand-light">AUDIO</span></span></a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation"><span></span><span></span><span></span></button>
+      <nav class="primary-nav" id="primaryNav" aria-label="Main navigation"><a href="/">Converter</a><a href="/#how-it-works">How it works</a><a href="/#faq">FAQ</a><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme"><span aria-hidden="true">☼</span><span class="theme-label">Light mode</span></button></nav>
+    </header>
+    <main class="policy-main">
+      <p class="eyebrow">ANILA AUDIO DOWNLOADER</p>
+      <h1>{{ title }}</h1>
+      <p class="policy-intro">{{ description }}</p>
+      <div class="policy-card">
+        {% for heading, paragraph in content %}
+        <section><h2>{{ heading }}</h2><p>{{ paragraph }}</p></section>
+        {% endfor %}
+      </div>
+      <a class="back-link" href="/">← Back to converter</a>
+    </main>
+    <footer class="site-footer policy-footer"><nav class="footer-links" aria-label="Policies and information"><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/copyright">Copyright</a></nav><div class="footer-bottom"><span>© <span id="year"></span> ANILA Audio Downloader</span><span>Use media you’re authorized to process.</span></div></footer>
+  </div>
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
