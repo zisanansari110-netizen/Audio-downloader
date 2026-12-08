@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ANILA Audio Downloader
 
 A responsive Flask website for converting local videos you own or are authorized to process into MP3 or WAV. FFmpeg runs on the server hosting the app. YouTube, Instagram, and other pasted links are only validated and classified; the server does not fetch link content or expose a social-media download option.
@@ -70,3 +71,7 @@ For manual browser testing:
 - Conversion jobs are held in process memory. This is intended for a single local Flask process, not multi-worker production hosting.
 
 No YouTube/Instagram API keys or official metadata API integrations are configured. Those would require the relevant platform API access, credentials, and compliance review. ANILA intentionally does not scrape or download those platforms.
+=======
+# Audio-downloader
+Audio downloader website 
+>>>>>>> b5d18afdf5e599221049dfc08e013bc140fa4f37
