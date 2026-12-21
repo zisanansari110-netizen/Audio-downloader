@@ -123,6 +123,20 @@ class AnilaAppTests(unittest.TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
 
+    def test_instagram_profile_link_and_avatar_are_available(self):
+        for path in ("/", "/about"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(b'href="https://www.instagram.com/_zishan_110/"', response.data)
+                self.assertIn(b'src="/static/instagram-profile.jpg"', response.data)
+                self.assertIn(b"@zishan_110", response.data)
+
+        avatar = self.client.get("/static/instagram-profile.jpg")
+        self.assertEqual(avatar.status_code, 200)
+        self.assertEqual(avatar.mimetype, "image/jpeg")
+        self.assertTrue(avatar.data.startswith(b"\xff\xd8\xff"))
+
     def test_unhandled_server_error_has_generic_json_response(self):
         response = self.client.get("/__test/server-error")
         self.assertEqual(response.status_code, 500)
