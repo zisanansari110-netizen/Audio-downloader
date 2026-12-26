@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block meta %}
+  <meta name="keywords" content="ANILA Audio, video to MP3, video converter, audio downloader, MP4, MOV, MKV, WebM">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+{% endblock %}
+
+{% block content %}
+  <main class="page-shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> ANILA AUDIO WORKSPACE</p>
+        <h1 id="page-title">Your media.<br><span>Your formats.</span></h1>
+        <p class="hero-subtitle">Convert videos you own into audio or another video format. Fast, straightforward tools with clear progress and real downloads.</p>
+        <div class="hero-points" aria-label="Service highlights">
+          <span><b class="check-mark" aria-hidden="true">+</b> No account required</span>
+          <span><b class="check-mark" aria-hidden="true">+</b> Files auto-delete</span>
+          <span><b class="check-mark" aria-hidden="true">+</b> 200 MB upload limit</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="art-glow"></span><span class="orbit"></span><span class="orbit orbit-two"></span>
+        <img src="/static/brand.svg" alt="">
+        <span class="soundwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="art-caption">CREATE WITH ANILA</span>
+      </div>
+    </section>
+
+    <section class="converter-section" id="audio-downloader" aria-labelledby="audio-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / AUDIO DOWNLOADER</p><h2 id="audio-title">Make an audio file</h2></div>
+        <span class="privacy-chip"><span class="privacy-dot" aria-hidden="true"></span> MP3 or WAV</span>
+      </div>
+      <div class="converter-card audio-card">
+        <div class="converter-tabs" role="tablist" aria-label="Choose an audio source">
+          <button class="source-tab is-active" id="linkTab" type="button" role="tab" aria-selected="true" aria-controls="linkPanel"><span class="tab-icon link-icon" aria-hidden="true">↗</span> Paste a link</button>
+          <button class="source-tab" id="fileTab" type="button" role="tab" aria-selected="false" aria-controls="filePanel"><span class="tab-icon" aria-hidden="true">↑</span> Upload a video</button>
+        </div>
+
+        <div class="source-panel" id="linkPanel" role="tabpanel" aria-labelledby="linkTab">
+          <h3>Paste a video link</h3>
+          <p class="panel-description">YouTube and Instagram links are checked but never downloaded. For those platforms, use their official features, then upload a video you are allowed to process.</p>
+          <label class="field-label" for="sourceUrl">VIDEO URL</label>
+          <div class="url-input-wrap">
+            <span class="url-leading-icon" aria-hidden="true">↗</span>
+            <input class="url-input" id="sourceUrl" type="url" inputmode="url" autocomplete="url" maxlength="2048" placeholder="https://example.com/your-authorized-video.mp4" aria-describedby="linkHelp">
+            <button class="url-clear" id="clearUrl" type="button" aria-label="Clear video URL">×</button>
+          </div>
+          <p class="field-help" id="linkHelp">Only direct public video links are supported for URL conversion. Private, protected, and social-platform media cannot be fetched.</p>
+          <div class="link-format-row">
+            <div><label class="field-label" for="linkOutputFormat">AUDIO FORMAT</label></div>
+            <select class="format-select" id="linkOutputFormat" aria-label="Audio output format">
+              <option value="mp3">MP3</option>
+              <option value="wav">WAV</option>
+            </select>
+          </div>
+          <label class="authorization-check"><input id="authorizationConfirm" type="checkbox"><span>I own this video or have permission to download and convert it.</span></label>
+          <div class="link-actions">
+            <button class="button button-primary" id="checkLinkButton" type="button">Download Audio <span aria-hidden="true">↓</span></button>
+            <button class="button button-secondary" id="pasteButton" type="button">Paste from clipboard</button>
+          </div>
+          <p class="inline-status" id="linkStatus" role="status" aria-live="polite"></p>
+          <div class="link-progress hidden" id="linkProgress" role="status" aria-live="polite">
+            <div class="result-topline"><span id="linkProgressMessage">Checking your link</span><span id="linkProgressLabel">0%</span></div>
+            <progress class="progress-track" id="linkProgressBar" max="100" value="0" aria-label="Audio download progress"></progress>
+          </div>
+          <div class="link-result hidden" id="linkResult" aria-live="polite">
+            <span class="platform-badge" id="platformBadge">LINK</span>
+            <div class="link-result-copy"><strong id="linkResultTitle">Link checked</strong><p id="linkResultMessage"></p></div>
+            <a class="button button-secondary hidden" id="officialLink" href="#" target="_blank" rel="noopener noreferrer">Open official content</a>
+          </div>
+        </div>
+
+        <div class="source-panel hidden" id="filePanel" role="tabpanel" aria-labelledby="fileTab">
+          <h3>Upload your own video</h3>
+          <p class="panel-description">The video is uploaded securely for conversion. The original is deleted after processing; the generated audio expires within 24 hours.</p>
+          <div class="upload-layout">
+            <label class="drop-zone" id="dropZone" for="mediaFile">
+              <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+              <span class="drop-title" id="dropTitle">Drop a video here or <strong>browse files</strong></span>
+              <span class="drop-hint">MP4, MOV, MKV, WebM, AVI · Up to 200 MB</span>
+              <input id="mediaFile" type="file" accept=".3gp,.avi,.m4v,.mkv,.mov,.mp4,.mpeg,.mpg,.ogv,.ts,.webm,.wmv,video/*" aria-label="Choose a video file">
+            </label>
+            <div class="format-box">
+              <label class="format-label" for="outputFormat">OUTPUT FORMAT</label>
+              <select class="format-select" id="outputFormat">
+                <option value="mp3">MP3 · Compressed</option>
+                <option value="wav">WAV · Uncompressed</option>
+              </select>
+              <p>Extract audio from a video you own or are authorized to use.</p>
+              <button class="button button-primary convert-button" id="convertButton" type="button" disabled><span id="convertLabel">Choose a video to begin</span><span aria-hidden="true">↓</span></button>
+            </div>
+          </div>
+          <div class="file-summary hidden" id="fileSummary">
+            <span class="file-symbol" aria-hidden="true">▣</span><span class="file-info"><strong id="fileName"></strong><small id="fileSize"></small></span>
+            <button class="icon-button" id="clearFile" type="button" aria-label="Remove selected video">×</button>
+          </div>
+          <p class="inline-status" id="uploadStatus" role="status" aria-live="polite"></p>
+          <div class="conversion-result hidden" id="conversionResult" aria-live="polite">
+            <div class="result-topline"><span id="resultState">Preparing conversion</span><span id="progressLabel">0%</span></div>
+            <progress class="progress-track" id="conversionProgress" max="100" value="0" aria-label="Audio conversion progress"></progress>
+            <p class="result-message" id="conversionMessage">Your audio conversion will appear here.</p>
+            <div class="audio-output hidden" id="audioOutput">
+              <audio id="audioPreview" controls preload="metadata">Your browser does not support audio playback.</audio>
+              <button class="button button-primary download-button" id="downloadButton" type="button" disabled>Download Audio <span aria-hidden="true">↓</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="history-section" aria-labelledby="historyTitle">
+      <div class="history-heading"><div><p class="eyebrow">YOUR RECENT FILES</p><h2 id="historyTitle">Conversion history</h2></div><button class="text-button" id="clearHistory" type="button">Clear history</button></div>
+      <div class="history-empty" id="historyEmpty"><span aria-hidden="true">◷</span><p>Your completed audio conversions will appear here in this browser.</p></div>
+      <ul class="history-list" id="historyList" aria-label="Recent audio conversions"></ul>
+      <p class="history-note">History is saved locally in this browser. Generated files are temporary and may expire after 24 hours.</p>
+    </section>
+
+    <section class="converter-section video-section" id="video-converter" aria-labelledby="video-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 / VIDEO CONVERTER</p><h2 id="video-title">Convert a video file</h2></div>
+        <span class="privacy-chip"><span class="privacy-dot" aria-hidden="true"></span> MP4, MOV, MKV, WebM</span>
+      </div>
+      <div class="converter-card">
+        <p class="panel-description video-description">Upload a video you own, choose the output container, and download the converted file when processing finishes.</p>
+        <div class="upload-layout video-upload-layout">
+          <label class="drop-zone" id="videoDropZone" for="videoFile">
+            <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+            <span class="drop-title" id="videoDropTitle">Drop a video here or <strong>browse files</strong></span>
+            <span class="drop-hint">MP4, MOV, MKV, WebM, AVI · Up to 200 MB</span>
+            <input id="videoFile" type="file" accept=".3gp,.avi,.m4v,.mkv,.mov,.mp4,.mpeg,.mpg,.ogv,.ts,.webm,.wmv,video/*" aria-label="Choose a video to convert">
+          </label>
+          <div class="format-box">
+            <label class="format-label" for="videoOutputFormat">OUTPUT VIDEO FORMAT</label>
+            <select class="format-select" id="videoOutputFormat">
+              <option value="mp4">MP4 · H.264</option>
+              <option value="mov">MOV · H.264</option>
+              <option value="mkv">MKV · H.264</option>
+              <option value="webm">WebM · VP8</option>
+            </select>
+            <p>Compatible output depends on the codecs inside your source video.</p>
+            <button class="button button-primary convert-button" id="videoConvertButton" type="button" disabled>Convert Video <span aria-hidden="true">↻</span></button>
+          </div>
+        </div>
+        <div class="file-summary hidden" id="videoFileSummary">
+          <span class="file-symbol" aria-hidden="true">▣</span><span class="file-info"><strong id="videoFileName"></strong><small id="videoFileSize"></small></span>
+          <button class="icon-button" id="clearVideoFile" type="button" aria-label="Remove selected video">×</button>
+        </div>
+        <p class="inline-status" id="videoStatus" role="status" aria-live="polite"></p>
+        <div class="conversion-result hidden" id="videoProgressPanel" aria-live="polite">
+          <div class="result-topline"><span id="videoProgressMessage">Preparing conversion</span><span id="videoProgressLabel">0%</span></div>
+          <progress class="progress-track" id="videoProgress" max="100" value="0" aria-label="Video conversion progress"></progress>
+          <p class="result-message" id="videoConversionMessage">Your converted video will appear here.</p>
+          <a class="button button-primary video-download-button hidden" id="videoDownloadButton" href="#">Download Converted Video <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="how-section" id="how-it-works" aria-labelledby="howTitle">
+      <div class="section-heading"><div><p class="eyebrow">HOW IT WORKS</p><h2 id="howTitle">A simple, responsible workflow</h2></div><p class="section-aside">No accounts. Clear limits. Real files.</p></div>
+      <div class="steps-grid">
+        <article class="step-card"><span class="step-number">STEP 01</span><span class="step-icon" aria-hidden="true">↥</span><h3>Choose your source</h3><p>Paste an authorized direct-media link or upload a video file you own or have permission to process.</p></article>
+        <article class="step-card"><span class="step-number">STEP 02</span><span class="step-icon waveform-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><h3>Pick a format</h3><p>Extract MP3 or WAV audio, or choose MP4, MOV, MKV, or WebM video output.</p></article>
+        <article class="step-card"><span class="step-number">STEP 03</span><span class="step-icon" aria-hidden="true">↓</span><h3>Download the result</h3><p>Watch the real conversion progress, preview audio, or save the completed file.</p></article>
+      </div>
+    </section>
+
+    <section class="faq-section" id="faq" aria-labelledby="faqTitle">
+      <div class="section-heading"><div><p class="eyebrow">GOOD TO KNOW</p><h2 id="faqTitle">Frequently asked questions</h2></div></div>
+      <div class="faq-grid">
+        <details><summary>Can I download audio from YouTube or Instagram?</summary><p>No. ANILA does not retrieve media from social platforms or bypass login, DRM, access controls, or download restrictions. Use official platform features and upload a file only when you are permitted to process it.</p></details>
+        <details><summary>What does the URL downloader support?</summary><p>It can process public, direct video-file links that you are authorized to download. Websites and social links are checked but never fetched; private or protected media is not supported.</p></details>
+        <details><summary>Which video formats can I convert?</summary><p>MP4, MOV, MKV, and WebM are supported as video outputs. Common video inputs such as AVI and M4V are also accepted when FFmpeg can read their codecs.</p></details>
+        <details><summary>How are uploaded files handled?</summary><p>Uploads are processed by this Flask service. Original files are deleted after the conversion attempt; generated files are automatically removed within 24 hours. Do not upload confidential media to a service you do not control.</p></details>
+      </div>
+    </section>
+  </main>
+{% endblock %}

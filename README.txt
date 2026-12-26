@@ -1,5 +1,5 @@
-ANILA Audio Downloader
-======================
+ANILA AUDIO
+===========
 
-This project now uses a Python Flask backend and FFmpeg for local video-to-audio conversion.
-See README.md for Windows setup, safe URL behavior, usage, and testing instructions.
+This project runs as a Flask application and uses FFmpeg for authorized audio extraction and video conversion.
+See README.md for setup, supported formats, deployment notes, and testing instructions.

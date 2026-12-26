@@ -92,6 +92,18 @@ class AnilaAppTests(unittest.TestCase):
         self.assertFalse(body["downloadable"])
         self.assertEqual(body["official_content_url"], "https://www.youtube.com/watch?v=example")
 
+    def test_homepage_uses_flask_audio_and_video_tools(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"ANILA AUDIO", response.data)
+        self.assertIn(b'id="audio-downloader"', response.data)
+        self.assertIn(b'id="video-converter"', response.data)
+        self.assertIn(b'id="sourceUrl"', response.data)
+        self.assertIn(b'id="videoOutputFormat"', response.data)
+        self.assertIn(b'name="google-adsense-account"', response.data)
+        self.assertIn(b'https://audio-downloader-free.onrender.com/', response.data)
+        self.assertNotIn(b"Soundform Studio", response.data)
+
     def test_direct_media_url_is_classified_as_authorized_downloadable_link(self):
         response = self.client.post(
             "/api/check-url",
@@ -105,10 +117,18 @@ class AnilaAppTests(unittest.TestCase):
     def test_social_link_is_never_accepted_as_direct_conversion(self):
         response = self.client.post(
             "/api/convert-link",
-            json={"url": "https://www.youtube.com/watch?v=example", "format": "mp3"},
+            json={"url": "https://www.youtube.com/watch?v=example", "format": "mp3", "authorized": True},
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("direct authorized", response.get_json()["error"].lower())
+
+    def test_direct_link_requires_permission_confirmation(self):
+        response = self.client.post(
+            "/api/convert-link",
+            json={"url": "https://media.example.com/authorized-video.mp4", "format": "mp3"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("permission", response.get_json()["error"].lower())
 
     def test_invalid_and_private_urls_are_rejected(self):
         for value in ("not a url", "file:///C:/Windows/win.ini", "http://localhost/", "http://127.0.0.1/"):
@@ -199,6 +219,53 @@ class AnilaAppTests(unittest.TestCase):
                 self.assertIn("attachment", attachment.headers["Content-Disposition"])
                 self.assertGreater(len(attachment.data), 0)
                 attachment.close()
+
+    def test_video_upload_converts_to_each_supported_container(self):
+        expected_mime_types = {
+            "mp4": "video/mp4",
+            "mov": "video/quicktime",
+            "mkv": "video/x-matroska",
+            "webm": "video/webm",
+        }
+        for output_format, expected_mime in expected_mime_types.items():
+            with self.subTest(output_format=output_format):
+                response = self.client.post(
+                    "/api/convert",
+                    data={
+                        "format": output_format,
+                        "file": (io.BytesIO(self.video_bytes), "sample.mp4"),
+                    },
+                    content_type="multipart/form-data",
+                )
+                self.assertEqual(response.status_code, 202)
+                job_id = response.get_json()["job_id"]
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline:
+                    job = self.client.get(f"/api/jobs/{job_id}").get_json()
+                    if job["state"] in {"done", "error"}:
+                        break
+                    time.sleep(0.1)
+                self.assertEqual(job["state"], "done", job.get("error"))
+                self.assertGreater(job["output_size"], 0)
+
+                output_path = anila.CONVERTED_DIR / f"{job_id}.{output_format}"
+                inspected = subprocess.run(
+                    [anila._ffmpeg_executable(), "-hide_banner", "-i", str(output_path)],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    check=False,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                expected_codec = "vp8" if output_format == "webm" else "h264"
+                self.assertIn(f"video: {expected_codec}", inspected.stderr.lower())
+
+                download = self.client.get(f"/api/download/{job_id}/{output_format}")
+                self.assertEqual(download.status_code, 200)
+                self.assertEqual(download.mimetype, expected_mime)
+                self.assertIn("attachment", download.headers["Content-Disposition"])
+                self.assertGreater(len(download.data), 0)
+                download.close()
 
     def test_missing_empty_and_invalid_download_files_are_rejected(self):
         job_id = "a" * 32

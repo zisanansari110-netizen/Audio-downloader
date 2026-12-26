@@ -420,6 +420,12 @@
     byId("linkResultTitle").textContent = `${data.platform} link recognized`;
     byId("linkResultMessage").textContent = data.message;
     const officialLink = byId("officialLink");
+    officialLink.removeAttribute("href");
+    officialLink.removeAttribute("download");
+    delete officialLink.dataset.downloadUrl;
+    delete officialLink.dataset.filename;
+    delete officialLink.dataset.format;
+    officialLink.target = "_blank";
     if (data.official_content_url) {
       officialLink.href = data.official_content_url;
       officialLink.textContent = "Open official content ↗";
@@ -432,11 +438,20 @@
     return data;
   };
 
+  const updateLinkProgress = (value, message) => {
+    const progress = Math.max(0, Math.min(100, Number(value) || 0));
+    byId("linkProgressBar").value = progress;
+    byId("linkProgressLabel").textContent = `${progress}%`;
+    byId("linkProgressMessage").textContent = message;
+    byId("linkProgress").classList.remove("hidden");
+  };
+
   const checkLinkButton = byId("checkLinkButton");
   if (checkLinkButton) {
     checkLinkButton.addEventListener("click", async () => {
       const url = byId("sourceUrl").value.trim();
       byId("linkResult").classList.add("hidden");
+      byId("linkProgress").classList.add("hidden");
       setStatus(byId("linkStatus"), "");
       if (!url) {
         setStatus(byId("linkStatus"), "Paste a URL to check first.");
@@ -455,14 +470,19 @@
         const data = await readJson(response);
         setUrlResult(data);
         if (data.downloadable) {
+          if (!byId("authorizationConfirm").checked) {
+            setStatus(byId("linkStatus"), "Confirm that you own this video or have permission to download and convert it.");
+            return;
+          }
           const format = byId("linkOutputFormat").value;
           checkLinkButton.firstChild.textContent = "Preparing audio… ";
           setStatus(byId("linkStatus"), "Downloading and converting the authorized media link…");
+          updateLinkProgress(2, "Downloading authorized video");
 
           const convertResponse = await fetch("/api/convert-link", {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({ url, format }),
+            body: JSON.stringify({ url, format, authorized: true }),
           });
           const jobStart = await readJson(convertResponse);
 
@@ -475,6 +495,7 @@
             job = await readJson(jobResponse);
             if (job.state === "error") throw new Error(job.error || "The direct media conversion failed.");
             if (job.state === "done") break;
+            updateLinkProgress(job.progress || 0, job.message || "Preparing your audio");
             checkLinkButton.firstChild.textContent = `Preparing audio ${job.progress || 0}%… `;
             await new Promise((resolve) => window.setTimeout(resolve, 900));
           }
@@ -493,16 +514,18 @@
           officialLink.textContent = `Download ${job.format.toUpperCase()} ↗`;
           officialLink.classList.remove("hidden");
           officialLink.target = "_self";
+          updateLinkProgress(100, "Your audio is ready");
           setStatus(byId("linkStatus"), `Audio ready: ${filename}. Download started.`, false);
           checkLinkButton.firstChild.textContent = "Download options ready ";
           void startAudioDownload(officialLink);
         }
       } catch (error) {
+        byId("linkProgress").classList.add("hidden");
         setStatus(byId("linkStatus"), error.message || "Could not check this link.");
       } finally {
         checkLinkButton.disabled = false;
         checkLinkButton.removeAttribute("aria-busy");
-        checkLinkButton.innerHTML = 'Get download options <span aria-hidden="true">↗</span>';
+        checkLinkButton.innerHTML = 'Download Audio <span aria-hidden="true">↓</span>';
       }
     });
   }
@@ -521,6 +544,7 @@
     clearUrl.addEventListener("click", () => {
       sourceUrl.value = "";
       byId("linkResult").classList.add("hidden");
+      byId("linkProgress").classList.add("hidden");
       setStatus(byId("linkStatus"), "");
       sourceUrl.focus();
     });
@@ -603,6 +627,185 @@
       navToggle.setAttribute("aria-expanded", "false");
       navToggle.setAttribute("aria-label", "Open navigation");
     }));
+  }
+
+  const videoFileInput = byId("videoFile");
+  const videoDropZone = byId("videoDropZone");
+  const videoMaxFileSize = 200 * 1024 * 1024;
+  const videoExtensions = new Set(["3gp", "avi", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "ogv", "ts", "webm", "wmv"]);
+  let selectedVideoFile = null;
+  let videoConversionActive = false;
+
+  const updateVideoProgress = (value, message) => {
+    const progress = Math.max(0, Math.min(100, Number(value) || 0));
+    byId("videoProgress").value = progress;
+    byId("videoProgressLabel").textContent = `${progress}%`;
+    byId("videoProgressMessage").textContent = message;
+  };
+
+  const clearVideoOutput = () => {
+    const result = byId("videoProgressPanel");
+    result.classList.add("hidden");
+    const download = byId("videoDownloadButton");
+    download.classList.add("hidden");
+    download.removeAttribute("href");
+    download.removeAttribute("download");
+    byId("videoProgress").value = 0;
+    byId("videoProgressLabel").textContent = "0%";
+  };
+
+  const updateVideoFileDisplay = () => {
+    const hasFile = Boolean(selectedVideoFile);
+    byId("videoFileSummary").classList.toggle("hidden", !hasFile);
+    byId("videoDropTitle").innerHTML = hasFile
+      ? "Drop another video here or <strong>browse files</strong>"
+      : 'Drop a video here or <strong>browse files</strong>';
+    byId("videoFileName").textContent = hasFile ? selectedVideoFile.name : "";
+    byId("videoFileSize").textContent = hasFile ? formatBytes(selectedVideoFile.size) : "";
+    byId("videoConvertButton").disabled = !hasFile || videoConversionActive;
+  };
+
+  const selectVideoFile = (file) => {
+    if (!file || videoConversionActive) return;
+    const extension = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+    if (!videoExtensions.has(extension)) {
+      selectedVideoFile = null;
+      videoFileInput.value = "";
+      clearVideoOutput();
+      updateVideoFileDisplay();
+      setStatus(byId("videoStatus"), "Choose a supported video file (MP4, MOV, MKV, WebM, AVI, or M4V).");
+      return;
+    }
+    if (!file.size || file.size > videoMaxFileSize) {
+      selectedVideoFile = null;
+      videoFileInput.value = "";
+      clearVideoOutput();
+      updateVideoFileDisplay();
+      setStatus(byId("videoStatus"), file.size ? "This file exceeds the 200 MB limit." : "This video file is empty.");
+      return;
+    }
+    selectedVideoFile = file;
+    videoFileInput.value = "";
+    clearVideoOutput();
+    updateVideoFileDisplay();
+    setStatus(byId("videoStatus"), "");
+  };
+
+  const convertVideoButton = byId("videoConvertButton");
+  const convertVideo = () => {
+    if (!selectedVideoFile || videoConversionActive) return;
+    videoConversionActive = true;
+    const selectedFile = selectedVideoFile;
+    const format = byId("videoOutputFormat").value;
+    const formData = new FormData();
+    formData.append("file", selectedFile, selectedFile.name);
+    formData.append("format", format);
+    convertVideoButton.disabled = true;
+    clearVideoOutput();
+    byId("videoProgressPanel").classList.remove("hidden");
+    setStatus(byId("videoStatus"), "");
+    byId("videoConversionMessage").textContent = "Uploading your video securely.";
+    updateVideoProgress(0, "Uploading video");
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/convert");
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) {
+        updateVideoProgress(Math.round((event.loaded / event.total) * 8), "Uploading video");
+      }
+    });
+    xhr.addEventListener("load", async () => {
+      let payload;
+      try {
+        payload = JSON.parse(xhr.responseText);
+      } catch {
+        setStatus(byId("videoStatus"), "The server returned an unreadable response. Please try again.");
+        byId("videoProgressPanel").classList.add("hidden");
+        finishVideoConversion();
+        return;
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        setStatus(byId("videoStatus"), payload.error || "The server could not accept this video.");
+        byId("videoProgressPanel").classList.add("hidden");
+        finishVideoConversion();
+        return;
+      }
+
+      try {
+        const deadline = Date.now() + 20 * 60 * 1000;
+        let job = null;
+        while (Date.now() < deadline) {
+          const response = await fetch(`/api/jobs/${encodeURIComponent(payload.job_id)}`, {
+            headers: { Accept: "application/json" },
+          });
+          job = await readJson(response);
+          if (job.state === "error") throw new Error(job.error || "The video conversion failed.");
+          updateVideoProgress(8 + Math.round((Number(job.progress) || 0) * 0.92), job.state === "done" ? "Video ready" : "Converting video");
+          byId("videoConversionMessage").textContent = job.message || "Converting your video.";
+          if (job.state === "done") break;
+          await new Promise((resolve) => window.setTimeout(resolve, 900));
+        }
+        if (!job || job.state !== "done" || !/^[a-f0-9]{32}$/.test(payload.job_id) || !["mp4", "mov", "mkv", "webm"].includes(job.format)) {
+          throw new Error("The video conversion timed out or returned an invalid result. Please try again.");
+        }
+        const download = byId("videoDownloadButton");
+        download.href = `/api/download/${payload.job_id}/${job.format}`;
+        download.download = `${job.filename}.${job.format}`;
+        download.classList.remove("hidden");
+        byId("videoConversionMessage").textContent = `Converted video ready: ${job.filename}.${job.format}`;
+        setStatus(byId("videoStatus"), "Conversion complete. Your real video download is ready.", false);
+      } catch (error) {
+        byId("videoProgressPanel").classList.add("hidden");
+        setStatus(byId("videoStatus"), error.message || "The video conversion could not be completed.");
+      } finally {
+        finishVideoConversion();
+      }
+    });
+    xhr.addEventListener("error", () => {
+      byId("videoProgressPanel").classList.add("hidden");
+      setStatus(byId("videoStatus"), "Could not reach the server. Check your connection and try again.");
+      finishVideoConversion();
+    });
+    xhr.addEventListener("timeout", () => {
+      byId("videoProgressPanel").classList.add("hidden");
+      setStatus(byId("videoStatus"), "The upload took too long. Check your connection and try again.");
+      finishVideoConversion();
+    });
+    xhr.timeout = 10 * 60 * 1000;
+    xhr.send(formData);
+  };
+
+  function finishVideoConversion() {
+    videoConversionActive = false;
+    updateVideoFileDisplay();
+  }
+
+  if (videoFileInput && videoDropZone && convertVideoButton) {
+    videoFileInput.addEventListener("change", () => {
+      if (videoFileInput.files && videoFileInput.files[0]) selectVideoFile(videoFileInput.files[0]);
+    });
+    convertVideoButton.addEventListener("click", convertVideo);
+    byId("clearVideoFile").addEventListener("click", () => {
+      if (videoConversionActive) return;
+      selectedVideoFile = null;
+      videoFileInput.value = "";
+      clearVideoOutput();
+      updateVideoFileDisplay();
+      setStatus(byId("videoStatus"), "");
+    });
+    ["dragenter", "dragover"].forEach((eventName) => videoDropZone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      if (!videoConversionActive) videoDropZone.classList.add("is-dragging");
+    }));
+    ["dragleave", "drop"].forEach((eventName) => videoDropZone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      videoDropZone.classList.remove("is-dragging");
+    }));
+    videoDropZone.addEventListener("drop", (event) => {
+      if (!videoConversionActive) selectVideoFile(event.dataTransfer && event.dataTransfer.files[0]);
+    });
+    updateVideoFileDisplay();
   }
 
   const year = byId("year");

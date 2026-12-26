@@ -1,1 +1,15 @@
 {% extends "base.html" %}
+
+{% block content %}
+    <main class="policy-main">
+      <p class="eyebrow">ANILA AUDIO</p>
+      <h1>{{ title }}</h1>
+      <p class="policy-intro">{{ description }}</p>
+      <div class="policy-card">
+        {% for heading, paragraph in content %}
+        <section><h2>{{ heading }}</h2><p>{{ paragraph }}</p></section>
+        {% endfor %}
+      </div>
+      <a class="back-link" href="/">Back to ANILA Audio</a>
+    </main>
+{% endblock %}

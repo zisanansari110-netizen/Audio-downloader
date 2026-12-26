@@ -1,17 +1,42 @@
-# Soundform Studio
+# ANILA AUDIO
 
-A single-file, static video-to-audio converter. The interface and conversion logic are in [`index.html`](./index.html); FFmpeg WebAssembly converts files locally in the browser to MP3 or WAV.
+ANILA AUDIO is a Flask application for converting authorized video files into MP3/WAV audio or MP4/MOV/MKV/WebM video. The responsive interface is rendered from `templates/` and uses the existing FFmpeg-backed job API.
+
+## Run locally
+
+Requirements: Python 3.10 or newer. The `imageio-ffmpeg` dependency supplies FFmpeg; no separate paid service or API key is required.
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Open `http://127.0.0.1:5000`. To use another FFmpeg executable, set `ANILA_FFMPEG_PATH` to its path. The canonical URL defaults to `https://audio-downloader-free.onrender.com`; set `PUBLIC_BASE_URL` to the canonical site origin when deploying a different domain.
 
 ## Deploy
 
-No build step, Python, Flask, or server configuration is needed. Publish `index.html` as the site root on GitHub Pages, Netlify, or another static host.
+Deploy the existing Flask app with a WSGI server, for example:
 
-The page loads pinned FFmpeg packages and the single-threaded WebAssembly core from jsDelivr when a user starts a conversion. An internet connection is required to load these libraries the first time. Media files are read and converted in the browser and are not uploaded to the hosting service. SharedArrayBuffer and special cross-origin-isolation headers are not required.
+```text
+gunicorn app:app
+```
 
-## Use
+The app uses the existing `uploads/` and `converted/` directories for temporary media. Keep those directories writable and use an ephemeral filesystem in production. Uploaded source files are removed after conversion; generated files are automatically expired after 24 hours. Render Free instances can restart or sleep, so in-memory conversion jobs are not persistent across restarts.
 
-1. Choose or drop an MP4, MOV, MKV, WebM, or AVI file up to 200 MB.
-2. Select MP3 or WAV and start conversion.
-3. Preview the result and download the automatically prepared audio file.
+## Use and supported formats
 
-Conversion speed and maximum practical file size depend on the user's device and browser memory. Only convert media you own or are authorized to use.
+- **Audio downloader:** Convert an authorized direct, public video-file URL or upload a video you own/have permission to process. Audio output is MP3 or WAV.
+- **Video converter:** Upload MP4, MOV, MKV, WebM, AVI, M4V, or another listed FFmpeg-readable input and choose MP4, MOV, MKV, or WebM output.
+- Uploads and direct media files are limited to 200 MB. Conversion time and supported codecs depend on the FFmpeg build and Render resources.
+- YouTube, Instagram, and general website URLs are only checked and linked to their official site. ANILA does not retrieve social media content or bypass login protections, DRM, access controls, or platform download restrictions. Direct-link processing requires an explicit permission confirmation.
+- Do not upload confidential media to a service you do not control.
+
+## Routes and checks
+
+Existing About, Contact, Privacy, Terms, Copyright, `robots.txt`, and `sitemap.xml` routes remain available. Run the Flask tests with:
+
+```powershell
+python -m unittest -v
+```

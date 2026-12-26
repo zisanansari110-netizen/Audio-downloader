@@ -9,10 +9,11 @@ import subprocess
 import threading
 import time
 import uuid
+from typing import Callable
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.sax.saxutils import escape
 
 from flask import Flask, jsonify, render_template, request, send_file
@@ -29,7 +30,17 @@ UPLOAD_EXTENSIONS = {
     ".3gp", ".avi", ".m4v", ".mkv", ".mov", ".mp4", ".mpeg",
     ".mpg", ".ogv", ".ts", ".webm", ".wmv",
 }
-OUTPUT_FORMATS = {"mp3", "wav"}
+AUDIO_OUTPUT_FORMATS = {"mp3", "wav"}
+VIDEO_OUTPUT_FORMATS = {"mp4", "mov", "mkv", "webm"}
+OUTPUT_FORMATS = AUDIO_OUTPUT_FORMATS | VIDEO_OUTPUT_FORMATS
+OUTPUT_MIME_TYPES = {
+    "mp3": "audio/mpeg",
+    "wav": "audio/wav",
+    "mp4": "video/mp4",
+    "mov": "video/quicktime",
+    "mkv": "video/x-matroska",
+    "webm": "video/webm",
+}
 OUTPUT_RETENTION_SECONDS = 24 * 60 * 60
 CONVERSION_TIMEOUT_SECONDS = 20 * 60
 
@@ -40,6 +51,11 @@ app.logger.setLevel(logging.INFO)
 
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def _ffmpeg_executable() -> str:
@@ -104,7 +120,9 @@ def add_security_headers(response):
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; "
-        "style-src 'self'; script-src 'self'; connect-src 'self'; "
+        "style-src 'self'; script-src 'self' https://www.googletagmanager.com; "
+        "connect-src 'self' https://www.google-analytics.com https://analytics.google.com "
+        "https://stats.g.doubleclick.net; "
         "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     )
     return response
@@ -196,7 +214,12 @@ def _classify_url(path: str, hostname: str) -> tuple[str, str | None]:
 
 @app.get("/")
 def home():
-    return send_file(BASE_DIR / "index.html")
+    return render_template(
+        "home.html",
+        title="ANILA Audio and Video Converter",
+        description="Convert videos you own to MP3, WAV, MP4, MOV, MKV, or WebM with ANILA Audio.",
+        canonical_url=f"{_canonical_base_url()}/",
+    )
 
 
 @app.get("/about")
@@ -208,7 +231,7 @@ def about():
         content=[
             ("A simple, responsible audio workspace", "ANILA Audio Downloader converts local video files you own or have permission to process into MP3 or WAV audio."),
             ("Built around your files", "Conversion runs on this server using FFmpeg. Uploaded source files are removed when conversion finishes; converted files are automatically cleaned up after 24 hours."),
-            ("Social links are not downloads", "You can validate a public link and open the platform’s official website. ANILA does not retrieve social media content or bypass login, DRM, access controls, or platform restrictions."),
+            ("Social links are not downloads", "You can validate a public link and open the platform’s official website. ANILA does not retrieve social media content or bypass login, DRM, access controls, or platform restrictions. Direct media links are processed only after you confirm that you have permission."),
         ],
     )
 
@@ -234,7 +257,7 @@ def privacy():
         description="How ANILA handles uploaded files and local browser preferences.",
         content=[
             ("Files and conversion", "Video files are sent to the server running this application to convert them. The original upload is deleted after the conversion attempt. Generated audio is kept temporarily and automatically deleted within 24 hours."),
-            ("Links", "Pasted URLs are checked locally by the application for basic syntax and platform classification. The server does not fetch the URL, retrieve private metadata, or send it to a third-party API."),
+            ("Links", "Pasted URLs are checked for basic syntax and platform classification. Social-platform and general website links are not fetched. A direct media URL is fetched only when you start conversion and confirm that you have permission; it is not sent to a third-party API."),
             ("Browser storage", "Conversion history and the selected theme are stored in your browser’s local storage. Clearing that browser data removes them."),
             ("Deployment", "This project does not add analytics, advertising scripts, accounts, or tracking cookies. A site operator may need to update this policy to describe hosting-provider logs and any services they add."),
         ],
@@ -277,7 +300,8 @@ def robots():
 
 
 def _canonical_base_url() -> str:
-    base_url = os.environ.get("PUBLIC_BASE_URL", "http://127.0.0.1:5000").strip().rstrip("/")
+    default_base_url = "https://audio-downloader-free.onrender.com"
+    base_url = os.environ.get("PUBLIC_BASE_URL", default_base_url).strip().rstrip("/") or default_base_url
     try:
         parsed = urlsplit(base_url)
         _ = parsed.port
@@ -333,7 +357,7 @@ def check_url():
         downloadable=direct_media,
         download_format="mp3",
         message=(
-            "Authorized direct media link recognized. The video must contain an audio track."
+            "Direct media link recognized. Confirm you own the video or have permission to download it."
             if direct_media
             else "Link format checked. No media or metadata was fetched. Use the platform’s official site "
                  "for public information; to convert authorized media, upload a local video file."
@@ -341,7 +365,11 @@ def check_url():
     )
 
 
-def _fetch_direct_media(url_value: str, destination: Path) -> tuple[str, str]:
+def _fetch_direct_media(
+    url_value: str,
+    destination: Path,
+    progress_callback: Callable[[int, int | None], None] | None = None,
+) -> tuple[str, str]:
     parsed, hostname = _parse_public_url(url_value)
     platform, _ = _classify_url(parsed.path, hostname)
     if platform != "Direct media link":
@@ -361,11 +389,12 @@ def _fetch_direct_media(url_value: str, destination: Path) -> tuple[str, str]:
             method="GET",
         )
         try:
-            response = urlopen(request, timeout=45)
+            response = build_opener(_NoRedirectHandler()).open(request, timeout=45)
             status = getattr(response, "status", response.getcode())
             if status not in range(200, 300):
                 raise ValueError(f"The media server returned HTTP {status}.")
             content_type = (response.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            content_length = None
             content_length_header = response.headers.get("Content-Length")
             if content_length_header:
                 try:
@@ -390,6 +419,8 @@ def _fetch_direct_media(url_value: str, destination: Path) -> tuple[str, str]:
                     if downloaded > MAX_UPLOAD_BYTES:
                         raise ValueError("The direct media file exceeds the 200 MB limit.")
                     output_file.write(chunk)
+                    if progress_callback:
+                        progress_callback(downloaded, content_length)
             if downloaded == 0:
                 raise ValueError("The direct media link returned an empty file.")
             return content_type, Path(parsed.path).name or "authorized-media"
@@ -401,6 +432,7 @@ def _fetch_direct_media(url_value: str, destination: Path) -> tuple[str, str]:
                 base_url = redirected.geturl()
                 from urllib.parse import urljoin
                 current_url = urljoin(base_url, location)
+                exc.close()
                 continue
             raise ValueError(f"The media server returned HTTP {exc.code}.") from exc
         except (URLError, TimeoutError, OSError) as exc:
@@ -413,16 +445,11 @@ def _fetch_direct_media(url_value: str, destination: Path) -> tuple[str, str]:
 
 @app.post("/api/convert-link")
 def convert_link():
-    try:
-        ffmpeg = _ffmpeg_executable()
-    except FileNotFoundError as exc:
-        return jsonify(error=str(exc)), 503
-
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify(error="Send the direct media URL as JSON."), 400
     output_format = str(payload.get("format", "mp3")).lower()
-    if output_format not in OUTPUT_FORMATS:
+    if output_format not in AUDIO_OUTPUT_FORMATS:
         return jsonify(error="Choose MP3 or WAV as the output format."), 400
 
     url_value = payload.get("url")
@@ -431,9 +458,17 @@ def convert_link():
         platform, _ = _classify_url(parsed.path, hostname)
         if platform != "Direct media link":
             raise ValueError("Only direct authorized video/media links are accepted.")
-        _validate_public_dns(hostname)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
+    if payload.get("authorized") is not True:
+        return jsonify(error="Confirm that you own this video or have permission to download and convert it."), 400
+    try:
+        _validate_public_dns(hostname)
+        ffmpeg = _ffmpeg_executable()
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    except FileNotFoundError as exc:
+        return jsonify(error=str(exc)), 503
 
     job_id = uuid.uuid4().hex
     extension = Path(parsed.path.lower()).suffix or ".mp4"
@@ -456,9 +491,13 @@ def convert_link():
 
     def download_and_convert():
         try:
-            _set_job(job_id, state="converting", progress=2, message="Downloading authorized media.")
-            _fetch_direct_media(parsed.geturl(), upload_path)
-            _convert_job(job_id, upload_path, output_path, output_format, ffmpeg)
+            _set_job(job_id, state="downloading", progress=2, message="Downloading authorized media.")
+            def update_download_progress(downloaded: int, total: int | None) -> None:
+                progress = min(25, 2 + int(downloaded * 23 / total)) if total else 2
+                _set_job(job_id, progress=progress, message="Downloading authorized media.")
+
+            _fetch_direct_media(parsed.geturl(), upload_path, update_download_progress)
+            _convert_job(job_id, upload_path, output_path, output_format, ffmpeg, progress_offset=25)
         except (ValueError, TimeoutError, RuntimeError) as exc:
             upload_path.unlink(missing_ok=True)
             output_path.unlink(missing_ok=True)
@@ -477,7 +516,7 @@ def convert_link():
     return jsonify(job_id=job_id, state="queued"), 202
 
 
-def _probe_media(ffmpeg: str, input_path: Path) -> float | None:
+def _probe_media(ffmpeg: str, input_path: Path, require_audio: bool = True) -> float | None:
     try:
         result = subprocess.run(
             [ffmpeg, "-hide_banner", "-i", str(input_path)],
@@ -495,7 +534,7 @@ def _probe_media(ffmpeg: str, input_path: Path) -> float | None:
     diagnostic = f"{result.stdout}\n{result.stderr}"
     if not re.search(r"Stream #.*: Video:", diagnostic, re.IGNORECASE):
         raise ValueError("Choose a supported video file; audio-only files are not accepted.")
-    if not re.search(r"Stream #.*: Audio:", diagnostic, re.IGNORECASE):
+    if require_audio and not re.search(r"Stream #.*: Audio:", diagnostic, re.IGNORECASE):
         raise ValueError("No readable audio track was found in this video.")
 
     duration_match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", diagnostic)
@@ -525,21 +564,52 @@ def _read_ffmpeg_progress(progress_path: Path, duration: float | None) -> int | 
     return None
 
 
-def _convert_job(job_id: str, upload_path: Path, output_path: Path, output_format: str, ffmpeg: str) -> None:
+def _convert_job(
+    job_id: str,
+    upload_path: Path,
+    output_path: Path,
+    output_format: str,
+    ffmpeg: str,
+    progress_offset: int = 0,
+) -> None:
     progress_path = CONVERTED_DIR / f"{job_id}.progress"
     log_path = CONVERTED_DIR / f"{job_id}.log"
     process = None
     started = time.monotonic()
     try:
-        _set_job(job_id, state="converting", progress=3, message="Checking the video and audio track.")
-        duration = _probe_media(ffmpeg, upload_path)
-        _set_job(job_id, progress=8, message="Converting audio.")
+        is_video_output = output_format in VIDEO_OUTPUT_FORMATS
+        media_kind = "video" if is_video_output else "audio"
+        _set_job(
+            job_id,
+            state="converting",
+            progress=progress_offset + 3,
+            message=f"Checking the video and {media_kind} track.",
+        )
+        duration = _probe_media(ffmpeg, upload_path, require_audio=not is_video_output)
+        _set_job(job_id, progress=progress_offset + 8, message=f"Converting {media_kind}.")
 
-        codec_args = ["-codec:a", "libmp3lame", "-b:a", "192k"] if output_format == "mp3" else ["-codec:a", "pcm_s16le"]
+        if output_format == "mp3":
+            stream_args = ["-map", "0:a:0", "-vn", "-codec:a", "libmp3lame", "-b:a", "192k"]
+        elif output_format == "wav":
+            stream_args = ["-map", "0:a:0", "-vn", "-codec:a", "pcm_s16le"]
+        elif output_format == "webm":
+            stream_args = [
+                "-map", "0:v:0", "-map", "0:a?",
+                "-codec:v", "libvpx", "-deadline", "realtime", "-cpu-used", "5", "-b:v", "1M",
+                "-codec:a", "libvorbis", "-q:a", "4",
+            ]
+        else:
+            stream_args = [
+                "-map", "0:v:0", "-map", "0:a?",
+                "-codec:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+                "-codec:a", "aac", "-b:a", "128k",
+            ]
+            if output_format == "mp4":
+                stream_args.extend(["-movflags", "+faststart"])
         command = [
             ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-            "-i", str(upload_path), "-map", "0:a:0", "-vn",
-            *codec_args, "-progress", str(progress_path), "-nostats",
+            "-i", str(upload_path), *stream_args, "-f", output_format if output_format != "mkv" else "matroska",
+            "-progress", str(progress_path), "-nostats",
             str(output_path),
         ]
         with log_path.open("wb") as error_log:
@@ -559,7 +629,8 @@ def _convert_job(job_id: str, upload_path: Path, output_path: Path, output_forma
                 if progress is None:
                     elapsed = time.monotonic() - started
                     progress = min(90, 8 + int(elapsed / 120 * 82))
-                _set_job(job_id, progress=progress, message="Converting audio.")
+                overall_progress = progress_offset + int((100 - progress_offset) * progress / 100)
+                _set_job(job_id, progress=overall_progress, message=f"Converting {media_kind}.")
                 time.sleep(0.35)
 
         if process.returncode != 0 or not output_path.is_file() or output_path.stat().st_size == 0:
@@ -568,9 +639,12 @@ def _convert_job(job_id: str, upload_path: Path, output_path: Path, output_forma
             except OSError:
                 error_text = ""
             app.logger.info("FFmpeg conversion failed for job %s: %s", job_id, error_text)
-            raise ValueError("FFmpeg could not convert this file. Check that it is a supported video with an audio track.")
+            raise ValueError(
+                "FFmpeg could not convert this file. Check that it is a supported video with the required tracks."
+            )
 
-        _set_job(job_id, state="done", progress=100, message="Your audio is ready.", error=None)
+        ready_message = "Your video is ready." if is_video_output else "Your audio is ready."
+        _set_job(job_id, state="done", progress=100, message=ready_message, error=None)
     except (ValueError, TimeoutError, RuntimeError) as exc:
         output_path.unlink(missing_ok=True)
         _set_job(job_id, state="error", progress=0, message="", error=str(exc))
@@ -599,7 +673,7 @@ def convert():
 
     output_format = request.form.get("format", "").lower()
     if output_format not in OUTPUT_FORMATS:
-        return jsonify(error="Choose MP3 or WAV as the output format."), 400
+        return jsonify(error="Choose MP3, WAV, MP4, MOV, MKV, or WebM as the output format."), 400
 
     uploaded = request.files.get("file")
     if uploaded is None or not uploaded.filename:
@@ -676,10 +750,10 @@ def get_converted_file(job_id: str, output_format: str):
     path = CONVERTED_DIR / f"{job_id}.{output_format}"
     try:
         if not path.is_file() or path.stat().st_size <= 0:
-            return jsonify(error="Converted audio is missing, empty, or expired. Please convert the video again."), 404
+            return jsonify(error="Converted media is missing, empty, or expired. Please convert the video again."), 404
     except OSError:
-        app.logger.exception("Could not inspect converted audio for job %s", job_id)
-        return jsonify(error="The server could not access the converted audio file."), 500
+        app.logger.exception("Could not inspect converted media for job %s", job_id)
+        return jsonify(error="The server could not access the converted file."), 500
     with _jobs_lock:
         job = _jobs.get(job_id)
         if job is None or job["state"] != "done" or job["format"] != output_format:
@@ -687,7 +761,7 @@ def get_converted_file(job_id: str, output_format: str):
         filename = f"{job['filename']}.{output_format}"
     response = send_file(
         path,
-        mimetype="audio/mpeg" if output_format == "mp3" else "audio/wav",
+        mimetype=OUTPUT_MIME_TYPES[output_format],
         as_attachment=request.args.get("download") == "1",
         download_name=filename,
         conditional=True,
@@ -703,12 +777,12 @@ def download_converted_file(job_id: str, output_format: str):
     path = CONVERTED_DIR / f"{job_id}.{output_format}"
     try:
         if not path.is_file():
-            return jsonify(error="The converted audio file is missing or expired."), 404
+            return jsonify(error="The converted file is missing or expired."), 404
         if path.stat().st_size <= 0:
-            return jsonify(error="The converted audio file is empty. Convert the video again."), 404
+            return jsonify(error="The converted file is empty. Convert the video again."), 404
     except OSError:
         app.logger.exception("Could not inspect download file for job %s", job_id)
-        return jsonify(error="The server could not access the converted audio file."), 500
+        return jsonify(error="The server could not access the converted file."), 500
 
     with _jobs_lock:
         job = _jobs.get(job_id)
@@ -718,7 +792,7 @@ def download_converted_file(job_id: str, output_format: str):
 
     response = send_file(
         path,
-        mimetype="audio/mpeg" if output_format == "mp3" else "audio/wav",
+        mimetype=OUTPUT_MIME_TYPES[output_format],
         as_attachment=True,
         download_name=filename,
         conditional=True,
