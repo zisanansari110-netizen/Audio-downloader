@@ -1,208 +1,811 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="google-site-verification" content="ILJWI22IV6tlsYbK0zXXSrud9EuXyS3XwgxE6-8DbRY" />
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0a16">
-  <meta name="description" content="Convert videos you own or are authorized to use into MP3 or WAV audio. Local file upload, private link checks, and clear download controls.">
+  <meta name="theme-color" content="#090a12">
+  <meta name="description" content="Free Online Video to MP3 Converter. Convert MP4, MOV, MKV, WebM, and AVI videos to MP3 or WAV securely in your browser.">
+  <meta name="keywords" content="free online video to MP3 converter, video to audio, MP4 to MP3, video to WAV, browser audio converter">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ANILA Audio Downloader">
-  <meta property="og:description" content="A responsible audio workspace for converting your authorized media into MP3 or WAV.">
-  <title>ANILA Audio Downloader â€” Convert authorized media</title>
-  <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css">
-  <script src="/static/script.js" defer></script>
-<meta name="google-adsense-account" content="ca-pub-4473151747640960">
-<!-- Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-WDXVEQ9W2R"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-WDXVEQ9W2R');
-</script>
+  <meta property="og:title" content="Free Online Video to MP3 Converter">
+  <meta property="og:description" content="Convert videos to MP3 or WAV right in your browser. No uploads, account, or installation required.">
+  <title>Free Online Video to MP3 Converter | Soundform</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090a12;
+      --surface: #11121d;
+      --surface-raised: #171824;
+      --border: #282938;
+      --text: #e7e7ef;
+      --muted: #9a9bad;
+      --accent: #c89cff;
+      --accent-strong: #b57df4;
+      --success: #8de0bd;
+      --danger: #ff9aab;
+      --radius: 20px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 74% 4%, rgba(137, 92, 192, .13), transparent 34rem),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    button, select { font: inherit; }
+    button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible + .drop-content {
+      outline: 3px solid rgba(200, 156, 255, .75);
+      outline-offset: 3px;
+    }
+    a { color: inherit; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .site-header {
+      display: flex;
+      min-height: 82px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(231, 231, 239, .07);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: .13em;
+    }
+    .brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border: 1px solid rgba(200, 156, 255, .36);
+      border-radius: 12px;
+      background: rgba(200, 156, 255, .1);
+      color: var(--accent);
+    }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .brand span:last-child { color: var(--muted); font-weight: 500; }
+    .header-note { color: var(--muted); font-size: 13px; }
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 42px;
+      padding: 78px 0 52px;
+    }
+    .eyebrow {
+      margin: 0 0 17px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      max-width: 720px;
+      margin-bottom: 18px;
+      font-size: clamp(42px, 6vw, 68px);
+      letter-spacing: -.055em;
+      line-height: 1.05;
+    }
+    h1 em { color: var(--accent); font-style: normal; }
+    .hero-copy > p:last-child { max-width: 600px; margin-bottom: 0; color: var(--muted); font-size: 17px; }
+    .hero-orb {
+      display: grid;
+      width: 148px;
+      height: 148px;
+      place-items: center;
+      border: 1px solid rgba(200, 156, 255, .2);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(200, 156, 255, .19), rgba(200, 156, 255, .025) 67%);
+      box-shadow: 0 0 80px rgba(151, 92, 214, .13), inset 0 0 30px rgba(200, 156, 255, .08);
+      color: var(--accent);
+    }
+    .hero-orb svg { width: 56px; height: 56px; }
+    .converter {
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: linear-gradient(145deg, rgba(23, 24, 36, .97), rgba(15, 16, 26, .97));
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+    }
+    .converter-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+    .converter-heading h2 { margin: 0 0 5px; font-size: 20px; letter-spacing: -.025em; }
+    .converter-heading p { margin: 0; color: var(--muted); font-size: 13px; }
+    .local-badge {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border: 1px solid rgba(141, 224, 189, .18);
+      border-radius: 999px;
+      background: rgba(141, 224, 189, .06);
+      color: var(--success);
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .local-badge svg { width: 13px; height: 13px; }
+    .drop-zone {
+      position: relative;
+      display: grid;
+      min-height: 220px;
+      place-items: center;
+      padding: 26px;
+      overflow: hidden;
+      border: 1px dashed #555066;
+      border-radius: 16px;
+      background: rgba(9, 10, 18, .54);
+      text-align: center;
+      transition: border-color .2s, background .2s, transform .2s;
+    }
+    .drop-zone:hover, .drop-zone.is-dragging {
+      border-color: var(--accent);
+      background: rgba(200, 156, 255, .055);
+    }
+    .drop-zone.is-dragging { transform: scale(1.005); }
+    .drop-content { width: 100%; }
+    .upload-symbol {
+      display: grid;
+      width: 50px;
+      height: 50px;
+      margin: 0 auto 13px;
+      place-items: center;
+      border: 1px solid rgba(200, 156, 255, .22);
+      border-radius: 15px;
+      background: rgba(200, 156, 255, .1);
+      color: var(--accent);
+    }
+    .upload-symbol svg { width: 24px; height: 24px; }
+    .drop-title { margin-bottom: 5px; font-size: 15px; font-weight: 650; }
+    .drop-title strong { color: var(--accent); }
+    .drop-hint { color: var(--muted); font-size: 12px; }
+    .file-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      margin-top: 14px;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(200, 156, 255, .045);
+    }
+    .file-icon {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 11px;
+      background: rgba(200, 156, 255, .12);
+      color: var(--accent);
+    }
+    .file-icon svg { width: 19px; height: 19px; }
+    .file-details { min-width: 0; flex: 1; }
+    .file-name { display: block; overflow: hidden; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .file-size { display: block; color: var(--muted); font-size: 11px; }
+    .text-button {
+      padding: 5px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .text-button:hover { color: var(--text); }
+    .options-row {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 20px;
+    }
+    .format-field { display: grid; gap: 7px; }
+    .format-field label { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .12em; }
+    .format-select {
+      min-width: 214px;
+      padding: 11px 38px 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-raised);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .format-select option { background: var(--surface); color: var(--text); }
+    .primary-button {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 11px 20px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #1b1128;
+      font-size: 13px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: background .2s, transform .2s, opacity .2s;
+    }
+    .primary-button:hover:not(:disabled) { transform: translateY(-1px); background: #d7b8ff; }
+    .primary-button:disabled { opacity: .43; cursor: not-allowed; }
+    .primary-button svg { width: 17px; height: 17px; }
+    .privacy-note { margin: 15px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
+    .feedback {
+      margin: 13px 0 0;
+      color: var(--danger);
+      font-size: 13px;
+      text-align: center;
+    }
+    .feedback:empty { display: none; }
+    .progress-panel {
+      margin-top: 20px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(9, 10, 18, .48);
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .progress-top span:last-child { color: var(--accent); font-variant-numeric: tabular-nums; }
+    .progress-track {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #292a38;
+    }
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #aa76e8, #d6b3ff);
+      box-shadow: 0 0 16px rgba(200, 156, 255, .38);
+      transition: width .25s ease;
+    }
+    .progress-message { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+    .result {
+      margin-top: 17px;
+      padding: 17px;
+      border: 1px solid rgba(141, 224, 189, .2);
+      border-radius: 14px;
+      background: rgba(141, 224, 189, .045);
+    }
+    .result-title { margin-bottom: 11px; color: var(--success); font-size: 13px; font-weight: 700; }
+    audio { display: block; width: 100%; height: 42px; margin-bottom: 13px; }
+    audio::-webkit-media-controls-panel { background: #d4d1dc; }
+    .download-link { display: flex; width: 100%; text-decoration: none; }
+    .download-link .primary-button { width: 100%; }
+    .support {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      padding: 24px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .support span { display: inline-flex; align-items: center; gap: 7px; }
+    .support b { color: var(--text); font-weight: 600; }
+    .info-section { padding: 78px 0 68px; }
+    .section-heading { max-width: 560px; margin-bottom: 28px; }
+    .section-heading h2 { margin: 0 0 8px; font-size: clamp(27px, 3.8vw, 36px); letter-spacing: -.04em; }
+    .section-heading p:last-child { margin: 0; color: var(--muted); font-size: 14px; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+    .step {
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: rgba(17, 18, 29, .68);
+    }
+    .step-number {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      margin-bottom: 17px;
+      place-items: center;
+      border-radius: 11px;
+      background: rgba(200, 156, 255, .1);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .step h3 { margin-bottom: 7px; font-size: 15px; }
+    .step p { margin-bottom: 0; color: var(--muted); font-size: 12px; }
+    .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    details {
+      padding: 17px 18px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(17, 18, 29, .56);
+    }
+    summary { cursor: pointer; font-size: 13px; font-weight: 650; }
+    details p { margin: 11px 0 0; color: var(--muted); font-size: 12px; }
+    footer { border-top: 1px solid rgba(231, 231, 239, .08); }
+    .footer-inner {
+      display: flex;
+      min-height: 74px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .footer-inner p { margin: 0; }
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (max-width: 700px) {
+      .wrap { width: min(100% - 32px, 560px); }
+      .site-header { min-height: 68px; }
+      .header-note { font-size: 11px; }
+      .hero { grid-template-columns: 1fr; gap: 22px; padding: 55px 0 34px; }
+      .hero-orb { display: none; }
+      .hero-copy > p:last-child { font-size: 15px; }
+      .converter { padding: 20px; border-radius: 19px; }
+      .local-badge { gap: 5px; padding: 6px 8px; font-size: 10px; }
+      .options-row { align-items: stretch; flex-direction: column; }
+      .format-select { width: 100%; }
+      .primary-button { width: 100%; }
+      .info-section { padding: 60px 0 48px; }
+      .steps { grid-template-columns: 1fr; }
+      .step { padding: 18px; }
+      .step-number { margin-bottom: 12px; }
+      .faq { grid-template-columns: 1fr; }
+      .footer-inner { min-height: 80px; align-items: flex-start; justify-content: center; flex-direction: column; gap: 3px; }
+    }
+    @media (max-width: 420px) {
+      .wrap { width: calc(100% - 24px); }
+      .converter { padding: 16px; }
+      .converter-heading { flex-direction: column; }
+      .drop-zone { min-height: 200px; padding: 18px 12px; }
+      .support { gap: 8px 13px; font-size: 10px; }
+      .format-select { min-width: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
 </head>
 <body>
-  <div class="page-shell">
-    <header class="site-header">
-      <a class="brand" href="/" aria-label="ANILA Audio Downloader home">
-        <img src="/static/brand.svg" alt="" width="44" height="44">
-        <span>ANILA <span class="brand-light">AUDIO</span></span>
-      </a>
-      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation">
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="primary-nav" id="primaryNav" aria-label="Main navigation">
-        <a href="#converter">Converter</a>
-        <a href="#how-it-works">How it works</a>
-        <a href="#faq">FAQ</a>
-        <a href="/about">About</a>
-        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme">
-          <span aria-hidden="true">â˜¼</span><span class="theme-label">Light mode</span>
-        </button>
-      </nav>
-    </header>
+  <header class="site-header wrap">
+    <a class="brand" href="#" aria-label="Soundform home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4m4-8v12m4-15v18m4-13v8m4-11v14"/></svg>
+      </span>
+      <span>SOUNDFORM <span>STUDIO</span></span>
+    </a>
+    <span class="header-note">Private. Simple. In your browser.</span>
+  </header>
 
-    <main>
-      <section class="hero" aria-labelledby="heroTitle">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-mark"></span> YOUR AUDIO WORKSPACE</p>
-          <h1 id="heroTitle">Make room for<br><span>what you hear.</span></h1>
-          <p class="hero-subtitle">Convert video you own or are authorized to process into audio thatâ€™s ready to take anywhere.</p>
-          <div class="hero-points">
-            <span><span class="check-mark">âœ“</span> MP3 + WAV</span>
-            <span><span class="check-mark">âœ“</span> Private by design</span>
-            <span><span class="check-mark">âœ“</span> No account needed</span>
-          </div>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="art-glow"></div>
-          <div class="orbit orbit-one"></div>
-          <div class="orbit orbit-two"></div>
-          <div class="soundwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <img src="/static/brand.svg" alt="" width="180" height="180">
-          <span class="art-caption">SOUND, SIMPLIFIED</span>
-        </div>
-      </section>
-
-      <section class="converter-section" id="converter" aria-labelledby="converterTitle">
-        <div class="section-heading">
-          <div><p class="eyebrow">THE CONVERTER</p><h2 id="converterTitle">Start with your media</h2></div>
-          <span class="privacy-chip"><span class="privacy-dot"></span> Files removed after processing</span>
-        </div>
-
-        <div class="converter-card">
-          <div class="converter-tabs" role="tablist" aria-label="Choose a source">
-            <button type="button" class="source-tab is-active" id="fileTab" role="tab" aria-selected="true" aria-controls="filePanel">
-              <span class="tab-icon" aria-hidden="true">â†¥</span> Upload a video
-            </button>
-            <button type="button" class="source-tab" id="linkTab" role="tab" aria-selected="false" aria-controls="linkPanel">
-              <span class="tab-icon link-icon" aria-hidden="true">â†—</span> Check a link
-            </button>
-          </div>
-
-          <div id="filePanel" class="source-panel" role="tabpanel" aria-labelledby="fileTab">
-            <div class="upload-layout">
-              <div>
-                <h3>Choose a video to convert</h3>
-                <p class="panel-description">Use a video file you own or have permission to process. Your upload is deleted after conversion.</p>
-                <label class="drop-zone" id="dropZone" for="mediaFile">
-                  <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
-                  <span class="drop-title" id="dropTitle">Drop a video here or <strong>browse files</strong></span>
-                  <span class="drop-hint">MP4, MOV, MKV, WebM, AVI and more Â· Up to 200 MB</span>
-                  <input id="mediaFile" type="file" accept=".3gp,.avi,.m4v,.mkv,.mov,.mp4,.mpeg,.mpg,.ogv,.ts,.webm,.wmv,video/*">
-                </label>
-                <div class="file-summary hidden" id="fileSummary" aria-live="polite">
-                  <span class="file-symbol" aria-hidden="true">â–£</span>
-                  <span class="file-info"><strong id="fileName"></strong><small id="fileSize"></small></span>
-                  <button type="button" class="icon-button" id="clearFile" aria-label="Remove selected file">Ã—</button>
-                </div>
-              </div>
-              <aside class="format-box" aria-label="Audio output format">
-                <label class="format-label" for="outputFormat">OUTPUT FORMAT</label>
-                <select id="outputFormat" class="format-select">
-                  <option value="mp3">MP3 <span>Â· Small, widely supported</span></option>
-                  <option value="wav">WAV Â· Uncompressed audio</option>
-                </select>
-                <p>MP3 is great for everyday listening. Choose WAV for uncompressed audio.</p>
-                <button class="button button-primary convert-button" type="button" id="convertButton" disabled>
-                  <span>Convert to audio</span><span aria-hidden="true">â†—</span>
-                </button>
-              </aside>
-            </div>
-
-            <div class="conversion-result hidden" id="conversionResult">
-              <div class="result-topline"><span class="result-state" id="resultState">Preparing conversion</span><span id="progressLabel">0%</span></div>
-              <progress class="progress-track" id="conversionProgress" aria-label="Audio conversion progress" value="0" max="100"></progress>
-              <p class="result-message" id="conversionMessage" aria-live="polite"></p>
-              <div class="audio-output hidden" id="audioOutput">
-                <audio id="audioPreview" controls preload="metadata">Your browser does not support audio playback.</audio>
-                <button class="button button-primary download-button" id="downloadButton" type="button" disabled>
-                  <span>Download audio</span><span aria-hidden="true">â†“</span>
-                </button>
-              </div>
-            </div>
-            <p class="inline-status" id="uploadStatus" role="status" aria-live="polite"></p>
-          </div>
-
-          <div id="linkPanel" class="source-panel hidden" role="tabpanel" aria-labelledby="linkTab">
-            <h3>Check a public link</h3>
-            <p class="panel-description">See which platform a link belongs to and open its official website. Links are checked without fetching their content.</p>
-            <label for="sourceUrl" class="field-label">VIDEO OR MEDIA URL</label>
-            <div class="url-input-wrap">
-              <span class="url-leading-icon" aria-hidden="true">â†—</span>
-              <input id="sourceUrl" class="url-input" type="url" autocomplete="url" maxlength="2048" placeholder="https://â€¦" aria-describedby="urlHelp linkStatus">
-              <button type="button" class="url-clear" id="clearUrl" aria-label="Clear URL" title="Clear URL">Ã—</button>
-            </div>
-            <p class="field-help" id="urlHelp">YouTube, Instagram, and public website links are recognized. No media is downloaded from links.</p>
-            <div class="link-format-row">
-              <label for="linkOutputFormat" class="field-label">AUDIO OUTPUT</label>
-              <select id="linkOutputFormat" class="format-select" aria-label="Audio output format">
-                <option value="mp3">MP3 Â· Widely supported</option>
-                <option value="wav">WAV Â· Uncompressed</option>
-              </select>
-            </div>
-            <div class="link-actions">
-              <button type="button" class="button button-primary" id="checkLinkButton">Get download options <span aria-hidden="true">â†—</span></button>
-              <button type="button" class="button button-quiet" id="pasteButton">Paste from clipboard</button>
-            </div>
-            <div class="link-result hidden" id="linkResult" aria-live="polite">
-              <div class="platform-badge" id="platformBadge">LINK</div>
-              <div class="link-result-copy"><strong id="linkResultTitle"></strong><p id="linkResultMessage"></p></div>
-              <button type="button" id="copyLinkButton" class="button button-quiet copy-button">Copy link</button>
-              <a id="officialLink" class="button button-secondary hidden" href="#" target="_blank" rel="noopener noreferrer">Open official site <span aria-hidden="true">â†—</span></a>
-            </div>
-            <p class="inline-status" id="linkStatus" role="status" aria-live="polite"></p>
-            <div class="link-notice"><span aria-hidden="true">â“˜</span><p><strong>Why no direct social downloads?</strong> Platform terms and copyright rules vary. ANILA does not bypass login, DRM, access controls, or download restrictions. To convert authorized media, upload a local copy youâ€™re permitted to use.</p></div>
-          </div>
-        </div>
-        <p class="ad-slot" aria-label="Advertisement placement">Advertisement placement Â· Optional, non-intrusive</p>
-      </section>
-
-      <section class="history-section" aria-labelledby="historyTitle">
-        <div class="history-heading"><div><p class="eyebrow">ON THIS DEVICE</p><h2 id="historyTitle">Recent conversions</h2></div><button type="button" class="text-button" id="clearHistory">Clear history</button></div>
-        <div class="history-empty" id="historyEmpty"><span aria-hidden="true">â—·</span><p>Your recent conversions will appear here.</p></div>
-        <ul class="history-list" id="historyList" aria-label="Recent conversions"></ul>
-        <p class="history-note">History stays in this browser only. Temporary audio files are available for up to 24 hours.</p>
-      </section>
-
-      <section class="how-section" id="how-it-works">
-        <div class="section-heading"><div><p class="eyebrow">A FEW SIMPLE STEPS</p><h2>Audio in three steps</h2></div><p class="section-aside">No account, no complicated setup.</p></div>
-        <div class="steps-grid">
-          <article class="step-card"><span class="step-number">01</span><div class="step-icon" aria-hidden="true">â†¥</div><h3>Choose your video</h3><p>Pick a local video you own or are authorized to convert. Files up to 200 MB are supported.</p></article>
-          <article class="step-card"><span class="step-number">02</span><div class="step-icon waveform-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h3>Pick an audio format</h3><p>Choose MP3 for convenient playback or WAV for uncompressed audio.</p></article>
-          <article class="step-card"><span class="step-number">03</span><div class="step-icon" aria-hidden="true">â†“</div><h3>Preview and save</h3><p>Listen to your result, then download it. Your original upload is removed after processing.</p></article>
-        </div>
-      </section>
-
-      <section class="faq-section" id="faq">
-        <div class="section-heading"><div><p class="eyebrow">GOOD TO KNOW</p><h2>Frequently asked</h2></div></div>
-        <div class="faq-grid">
-          <details><summary>Can I download audio from YouTube or Instagram?</summary><p>No. ANILA checks a linkâ€™s format and identifies supported platform domains, but does not fetch social media content or provide a download option. Use official platform features and only convert a local copy when you have permission.</p></details>
-          <details><summary>Where are my files processed?</summary><p>Uploaded video is sent to the server hosting this ANILA instance for FFmpeg conversion. The source upload is deleted after the conversion attempt. Converted audio is temporary and cleaned up within 24 hours.</p></details>
-          <details><summary>Which video files can I upload?</summary><p>Common video formats such as MP4, MOV, MKV, WebM, AVI, M4V, MPEG, and WMV are accepted, up to 200 MB. The file must contain a readable audio track.</p></details>
-          <details><summary>Why did my conversion fail?</summary><p>The file may be damaged, unsupported, or missing an audio track. Try another permitted video, check that FFmpeg is installed correctly, and keep the file under the size limit.</p></details>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="footer-main">
-        <a class="brand footer-brand" href="/"><img src="/static/brand.svg" alt="" width="38" height="38"><span>ANILA <span class="brand-light">AUDIO</span></span></a>
-        <p>Make something good out of the sound.</p>
-        <a class="instagram-link" href="https://www.instagram.com/_zishan_110/" target="_blank" rel="noopener noreferrer" aria-label="Open Instagram profile @zishan_110">
-          <img class="instagram-avatar" src="/static/instagram-profile.jpg" alt="" width="28" height="28">
-          <span>@zishan_110</span>
-        </a>
-        <nav class="footer-links" aria-label="Policies and information">
-          <a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/copyright">Copyright</a>
-        </nav>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">AUDIO, WITHOUT THE WAIT</p>
+        <h1>Turn your video into <em>sound.</em></h1>
+        <p>Convert a video file to MP3 or WAV right on your device. Your media stays in your browser—no account or upload required.</p>
       </div>
-      <div class="footer-bottom"><span>Â© <span id="year"></span> ANILA Audio Downloader</span><span>Use only media you own or are authorized to process.</span></div>
-    </footer>
-  </div>
-  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+      <div class="hero-orb" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 26v12m9-22v32m9-40v48m9-40v32m9-25v18m9-11v4"/></svg>
+      </div>
+    </section>
+
+    <section class="converter" aria-labelledby="converter-title">
+      <div class="converter-heading">
+        <div>
+          <h2 id="converter-title">Your video, your audio</h2>
+          <p>Choose a video and the format you need.</p>
+        </div>
+        <span class="local-badge">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1.5 2.5 3.6v3.7c0 3.5 2.4 5.9 5.5 7.2 3.1-1.3 5.5-3.7 5.5-7.2V3.6L8 1.5Z"/><path d="m5.4 7.8 1.7 1.7 3.5-3.6"/></svg>
+          Files stay on your device
+        </span>
+      </div>
+
+      <label class="drop-zone" id="drop-zone" for="video-file">
+        <span class="drop-content">
+          <span class="upload-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+          </span>
+          <span class="drop-title" id="drop-title">Drop your video here or <strong>browse files</strong></span>
+          <span class="drop-hint">MP4, MOV, MKV, WebM, or AVI · Up to 200 MB</span>
+        </span>
+        <input class="file-input" id="video-file" type="file" accept=".mp4,.mov,.mkv,.webm,.avi,video/mp4,video/quicktime,video/x-matroska,video/webm,video/x-msvideo" aria-label="Choose a video file">
+      </label>
+
+      <div class="file-row hidden" id="file-row">
+        <span class="file-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 13l2.2-2 3.8 4M9 17h6"/></svg>
+        </span>
+        <span class="file-details"><span class="file-name" id="file-name"></span><span class="file-size" id="file-size"></span></span>
+        <button class="text-button" id="remove-file" type="button" aria-label="Remove selected file">Remove</button>
+      </div>
+
+      <div class="options-row">
+        <div class="format-field">
+          <label for="output-format">OUTPUT FORMAT</label>
+          <select class="format-select" id="output-format">
+            <option value="mp3">MP3 · Smaller, widely supported</option>
+            <option value="wav">WAV · Uncompressed audio</option>
+          </select>
+        </div>
+        <button class="primary-button" id="convert-button" type="button" disabled>
+          <span id="convert-label">Choose a video to begin</span>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 15v2h12v-2"/></svg>
+        </button>
+      </div>
+      <p class="privacy-note">Conversion runs locally in your browser using WebAssembly. Files are not sent to a server.</p>
+      <p class="feedback" id="feedback" role="alert"></p>
+
+      <section class="progress-panel hidden" id="progress-panel" aria-live="polite" aria-label="Conversion status">
+        <div class="progress-top"><span id="progress-status">Getting ready…</span><span id="progress-percent">0%</span></div>
+        <div class="progress-track" id="progress-track" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <p class="progress-message" id="progress-message">Loading the browser conversion engine…</p>
+      </section>
+
+      <section class="result hidden" id="result" aria-live="polite">
+        <p class="result-title">Your audio is ready</p>
+        <audio id="audio-preview" controls preload="metadata">Your browser does not support audio playback.</audio>
+        <a class="primary-button download-link" id="download-link" href="#" download>
+          Download audio
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 15v2h12v-2"/></svg>
+        </a>
+      </section>
+    </section>
+
+    <div class="support" aria-label="Supported formats and file size">
+      <span><b>Input</b> MP4 · MOV · MKV · WebM · AVI</span>
+      <span><b>Output</b> MP3 · WAV</span>
+      <span><b>Limit</b> 200 MB</span>
+    </div>
+
+    <section class="info-section" aria-labelledby="how-title">
+      <div class="section-heading">
+        <p class="eyebrow">THREE EASY STEPS</p>
+        <h2 id="how-title">From video to audio, simply.</h2>
+        <p>No complicated settings. Your file is processed on your device and never uploaded.</p>
+      </div>
+      <div class="steps">
+        <article class="step"><span class="step-number">01</span><h3>Choose a video</h3><p>Browse for a supported video file or drop it in the upload area. Files up to 200 MB are accepted.</p></article>
+        <article class="step"><span class="step-number">02</span><h3>Pick your format</h3><p>Choose MP3 for easy sharing or WAV for uncompressed audio, then start the conversion.</p></article>
+        <article class="step"><span class="step-number">03</span><h3>Preview and save</h3><p>Listen to your audio in the built-in player. The finished file downloads automatically.</p></article>
+      </div>
+    </section>
+
+    <section class="info-section" aria-labelledby="faq-title">
+      <div class="section-heading">
+        <p class="eyebrow">GOOD TO KNOW</p>
+        <h2 id="faq-title">Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Are my files uploaded anywhere?</summary><p>No. FFmpeg runs in your browser with WebAssembly. Your selected video and converted audio stay on your device. The FFmpeg engine itself is downloaded from the CDN when you convert for the first time.</p></details>
+        <details><summary>What video types can I convert?</summary><p>MP4, MOV, MKV, WebM, and AVI files up to 200 MB are accepted. A file must contain an audio track and be readable by FFmpeg.</p></details>
+        <details><summary>Why does the first conversion take longer?</summary><p>The browser needs to download the conversion engine the first time you use it. It is a sizable download; later conversions in the same browser may load faster from cache.</p></details>
+        <details><summary>Can I convert large or protected files?</summary><p>Conversion depends on your device's available memory and processing power. Do not use this tool to bypass DRM, access restrictions, or rights you do not have.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner wrap">
+      <p>© <span id="year"></span> Soundform Studio</p>
+      <p>Convert only media you own or are authorized to use.</p>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const MAX_FILE_SIZE = 200 * 1024 * 1024;
+      const SUPPORTED_EXTENSIONS = new Set(["mp4", "mov", "mkv", "webm", "avi"]);
+      const CORE_BASE_URL = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm";
+      const FFMPEG_MODULE_BASE_URL = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm";
+      const FFMPEG_MODULE_URL = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js";
+      const UTIL_MODULE_URL = "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js";
+      const elements = {
+        fileInput: document.getElementById("video-file"),
+        dropZone: document.getElementById("drop-zone"),
+        dropTitle: document.getElementById("drop-title"),
+        fileRow: document.getElementById("file-row"),
+        fileName: document.getElementById("file-name"),
+        fileSize: document.getElementById("file-size"),
+        removeFile: document.getElementById("remove-file"),
+        format: document.getElementById("output-format"),
+        convert: document.getElementById("convert-button"),
+        convertLabel: document.getElementById("convert-label"),
+        feedback: document.getElementById("feedback"),
+        progressPanel: document.getElementById("progress-panel"),
+        progressStatus: document.getElementById("progress-status"),
+        progressPercent: document.getElementById("progress-percent"),
+        progressTrack: document.getElementById("progress-track"),
+        progressFill: document.getElementById("progress-fill"),
+        progressMessage: document.getElementById("progress-message"),
+        result: document.getElementById("result"),
+        audio: document.getElementById("audio-preview"),
+        download: document.getElementById("download-link")
+      };
+
+      let selectedFile = null;
+      let ffmpeg = null;
+      let ffmpegUtil = null;
+      let ffmpegLoadPromise = null;
+      let outputUrl = null;
+      let isConverting = false;
+      document.getElementById("year").textContent = String(new Date().getFullYear());
+
+      function formatBytes(bytes) {
+        return bytes >= 1024 * 1024
+          ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      }
+
+      function setProgress(percent, status, message) {
+        const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
+        elements.progressPanel.classList.remove("hidden");
+        elements.progressFill.style.width = `${safePercent}%`;
+        elements.progressTrack.setAttribute("aria-valuenow", String(safePercent));
+        elements.progressPercent.textContent = `${safePercent}%`;
+        if (status) elements.progressStatus.textContent = status;
+        if (message) elements.progressMessage.textContent = message;
+      }
+
+      function clearOutput() {
+        elements.audio.pause();
+        elements.audio.removeAttribute("src");
+        elements.audio.load();
+        elements.download.removeAttribute("href");
+        elements.result.classList.add("hidden");
+        if (outputUrl) {
+          URL.revokeObjectURL(outputUrl);
+          outputUrl = null;
+        }
+      }
+
+      function showError(message) {
+        elements.feedback.textContent = message;
+      }
+
+      function acceptFile(file) {
+        if (isConverting) return;
+        elements.feedback.textContent = "";
+        if (!file) return;
+        const extension = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+        if (!SUPPORTED_EXTENSIONS.has(extension)) {
+          selectedFile = null;
+          elements.fileInput.value = "";
+          clearOutput();
+          updateFileDisplay();
+          showError("That file type is not supported. Choose an MP4, MOV, MKV, WebM, or AVI video.");
+          return;
+        }
+        if (file.size === 0) {
+          selectedFile = null;
+          elements.fileInput.value = "";
+          clearOutput();
+          updateFileDisplay();
+          showError("This file is empty. Choose a valid video file and try again.");
+          return;
+        }
+        if (file.size > MAX_FILE_SIZE) {
+          selectedFile = null;
+          elements.fileInput.value = "";
+          clearOutput();
+          updateFileDisplay();
+          showError("This file exceeds the 200 MB limit. Choose a smaller video.");
+          return;
+        }
+        selectedFile = file;
+        elements.progressPanel.classList.add("hidden");
+        clearOutput();
+        updateFileDisplay();
+      }
+
+      function updateFileDisplay() {
+        const hasFile = Boolean(selectedFile);
+        elements.fileRow.classList.toggle("hidden", !hasFile);
+        elements.dropTitle.innerHTML = hasFile
+          ? "Drop another video here or <strong>browse files</strong>"
+          : "Drop your video here or <strong>browse files</strong>";
+        elements.fileName.textContent = hasFile ? selectedFile.name : "";
+        elements.fileSize.textContent = hasFile ? formatBytes(selectedFile.size) : "";
+        elements.convert.disabled = !hasFile || isConverting;
+        elements.convertLabel.textContent = hasFile ? "Convert to " + elements.format.value.toUpperCase() : "Choose a video to begin";
+      }
+
+      async function loadEngine() {
+        if (ffmpeg && ffmpeg.loaded) return ffmpeg;
+        if (ffmpegLoadPromise) return ffmpegLoadPromise;
+
+        ffmpegLoadPromise = (async () => {
+          const [ffmpegModule, utilModule] = await Promise.all([
+            import(FFMPEG_MODULE_URL),
+            import(UTIL_MODULE_URL)
+          ]);
+          const { toBlobURL } = utilModule;
+          const instance = new ffmpegModule.FFmpeg();
+          instance.on("progress", ({ progress }) => {
+            if (isConverting && Number.isFinite(progress)) {
+              const percent = Math.max(8, Math.min(94, 8 + progress * 86));
+              setProgress(percent, "Converting your video…", "Your file is being processed locally in this browser.");
+            }
+          });
+          const coreURL = await toBlobURL(`${CORE_BASE_URL}/ffmpeg-core.js`, "text/javascript");
+          const wasmURL = await toBlobURL(`${CORE_BASE_URL}/ffmpeg-core.wasm`, "application/wasm");
+          const workerResponse = await fetch(`${FFMPEG_MODULE_BASE_URL}/worker.js`);
+          if (!workerResponse.ok) {
+            throw new Error("The FFmpeg worker could not be downloaded. Check your connection and try again.");
+          }
+          const workerSource = (await workerResponse.text())
+            .replaceAll('"./const.js"', `"${FFMPEG_MODULE_BASE_URL}/const.js"`)
+            .replaceAll('"./errors.js"', `"${FFMPEG_MODULE_BASE_URL}/errors.js"`);
+          const classWorkerURL = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
+          try {
+            await instance.load({ classWorkerURL, coreURL, wasmURL });
+          } finally {
+            URL.revokeObjectURL(classWorkerURL);
+          }
+          ffmpeg = instance;
+          ffmpegUtil = utilModule;
+          return instance;
+        })();
+
+        try {
+          return await ffmpegLoadPromise;
+        } catch (error) {
+          ffmpegLoadPromise = null;
+          throw error;
+        }
+      }
+
+      async function convert() {
+        if (!selectedFile || isConverting) return;
+        isConverting = true;
+        const file = selectedFile;
+        const format = elements.format.value;
+        const extension = file.name.split(".").pop().toLowerCase();
+        const inputName = `source.${extension}`;
+        const outputName = `converted.${format}`;
+        const mimeType = format === "mp3" ? "audio/mpeg" : "audio/wav";
+        const safeBaseName = file.name.replace(/\.[^.]+$/, "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim() || "audio";
+        const downloadName = `${safeBaseName}.${format}`;
+        let engine;
+
+        elements.feedback.textContent = "";
+        elements.result.classList.add("hidden");
+        elements.convert.disabled = true;
+        elements.convertLabel.textContent = "Converting…";
+        elements.fileInput.disabled = true;
+        elements.removeFile.disabled = true;
+        setProgress(2, "Preparing conversion…", "Loading the single-threaded FFmpeg engine. The first download may take a little while.");
+
+        try {
+          engine = await loadEngine();
+          setProgress(5, "Reading your video…", "Your file is being read locally; it is not uploaded.");
+          const inputData = await ffmpegUtil.fetchFile(file);
+          await engine.writeFile(inputName, inputData);
+          setProgress(8, "Converting your video…", "Conversion is running locally in this browser.");
+          const args = format === "mp3"
+            ? ["-i", inputName, "-vn", "-codec:a", "libmp3lame", "-q:a", "2", "-threads", "1", outputName]
+            : ["-i", inputName, "-vn", "-codec:a", "pcm_s16le", "-threads", "1", outputName];
+          const exitCode = await engine.exec(args);
+          if (exitCode !== 0) {
+            throw new Error("FFmpeg could not convert this file. It may be damaged, unsupported, or missing an audio track.");
+          }
+
+          setProgress(96, "Preparing your audio…", "Almost done.");
+          const audioData = await engine.readFile(outputName);
+          if (!(audioData instanceof Uint8Array) || audioData.length === 0) {
+            throw new Error("The conversion did not produce an audio file. Try another video with an audio track.");
+          }
+          clearOutput();
+          outputUrl = URL.createObjectURL(new Blob([audioData], { type: mimeType }));
+          elements.audio.src = outputUrl;
+          elements.download.href = outputUrl;
+          elements.download.download = downloadName;
+          elements.result.classList.remove("hidden");
+          setProgress(100, "Conversion complete", "Your audio file is ready. The download should start automatically.");
+          elements.result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          elements.download.click();
+        } catch (error) {
+          console.error("Video-to-audio conversion failed:", error);
+          const message = error instanceof Error ? error.message : String(error) || "An unexpected error occurred during conversion.";
+          showError(message);
+          setProgress(0, "Conversion failed", "Review the error above, then try another file.");
+        } finally {
+          if (engine) {
+            await Promise.allSettled([
+              engine.deleteFile(inputName),
+              engine.deleteFile(outputName)
+            ]);
+          }
+          isConverting = false;
+          elements.fileInput.disabled = false;
+          elements.removeFile.disabled = false;
+          elements.convert.disabled = !selectedFile;
+          elements.convertLabel.textContent = selectedFile
+            ? "Convert to " + elements.format.value.toUpperCase()
+            : "Choose a video to begin";
+        }
+      }
+
+      elements.fileInput.addEventListener("change", (event) => {
+        acceptFile(event.currentTarget.files[0]);
+      });
+      elements.format.addEventListener("change", updateFileDisplay);
+      elements.convert.addEventListener("click", convert);
+      elements.removeFile.addEventListener("click", () => {
+        if (isConverting) return;
+        selectedFile = null;
+        elements.fileInput.value = "";
+        elements.feedback.textContent = "";
+        elements.progressPanel.classList.add("hidden");
+        clearOutput();
+        updateFileDisplay();
+      });
+
+      ["dragenter", "dragover"].forEach((eventName) => {
+        elements.dropZone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          if (!isConverting) elements.dropZone.classList.add("is-dragging");
+        });
+      });
+      ["dragleave", "drop"].forEach((eventName) => {
+        elements.dropZone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          elements.dropZone.classList.remove("is-dragging");
+        });
+      });
+      elements.dropZone.addEventListener("drop", (event) => {
+        if (isConverting) return;
+        acceptFile(event.dataTransfer.files[0]);
+      });
+
+      window.addEventListener("beforeunload", clearOutput);
+      updateFileDisplay();
+    })();
+  </script>
 </body>
 </html>
-
