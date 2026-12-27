@@ -1,9 +1,28 @@
 {% extends "base.html" %}
 
-{% block meta %}
-  <meta name="keywords" content="ANILA Audio, video to MP3, video converter, audio downloader, MP4, MOV, MKV, WebM">
-  <meta property="og:url" content="{{ canonical_url }}">
-  <link rel="canonical" href="{{ canonical_url }}">
+{% block structured_data %}
+  {% set structured_data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": canonical_url ~ "#website",
+        "url": canonical_url,
+        "name": "ANILA Audio",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "WebPage",
+        "@id": canonical_url ~ "#webpage",
+        "url": canonical_url,
+        "name": title,
+        "description": description,
+        "inLanguage": "en",
+        "isPartOf": {"@id": canonical_url ~ "#website"}
+      }
+    ]
+  } %}
+  <script type="application/ld+json">{{ structured_data|tojson }}</script>
 {% endblock %}
 
 {% block content %}
@@ -12,10 +31,10 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> ANILA AUDIO WORKSPACE</p>
         <h1 id="page-title">Your media.<br><span>Your formats.</span></h1>
-        <p class="hero-subtitle">Convert videos you own into audio or another video format. Fast, straightforward tools with clear progress and real downloads.</p>
+        <p class="hero-subtitle">ANILA AUDIO is a practical workspace for turning a video file you own or are authorized to use into a listenable audio track or a compatible video file. Choose MP3 for a smaller, widely supported audio file, WAV for uncompressed PCM audio, or a video container that suits your next step.</p>
         <div class="hero-points" aria-label="Service highlights">
           <span><b class="check-mark" aria-hidden="true">+</b> No account required</span>
-          <span><b class="check-mark" aria-hidden="true">+</b> Files auto-delete</span>
+          <span><b class="check-mark" aria-hidden="true">+</b> Source removed after processing</span>
           <span><b class="check-mark" aria-hidden="true">+</b> 200 MB upload limit</span>
         </div>
       </div>
@@ -157,6 +176,72 @@
       </div>
     </section>
 
+    <section class="guide-section" id="conversion-guides" aria-labelledby="guides-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">CONVERSION GUIDES</p><h2 id="guides-title">Choose a format with confidence</h2></div>
+      </div>
+      <div class="guide-intro">
+        <p>Video files commonly contain separate picture and sound streams. Audio extraction copies the audio stream into a new audio file and leaves the picture behind; video conversion re-encodes the picture (and, when present, the sound) into a different container and codec. ANILA uses FFmpeg on the Flask server to process an uploaded file, then makes the result available for a temporary download.</p>
+        <p>Start with the <a href="#audio-downloader">audio converter</a> when you need a soundtrack, or use the <a href="#video-converter">video converter</a> to change a video's container. Read the <a href="/about">About page</a> for the service limits, and see the <a href="/privacy">Privacy Policy</a> for file handling and analytics details.</p>
+      </div>
+
+      <div class="guide-grid">
+        <article class="guide-card" id="guide-mp3">
+          <h3>How to convert an authorized MP4 to MP3</h3>
+          <ol>
+            <li>Open <a href="#audio-downloader">Make an audio file</a> and choose the upload tab.</li>
+            <li>Select an MP4 video that you own or are permitted to process. Uploads may be up to 200 MB.</li>
+            <li>Choose <strong>MP3</strong>, then start the conversion. The page reports upload and conversion progress.</li>
+            <li>When conversion finishes, preview the audio if you like, then use the download button to save it.</li>
+          </ol>
+          <p>The server encodes the first readable audio track as MP3 at 192 kb/s. MP3 is lossy: it reduces file size by discarding audio information, and converting a low-quality source cannot restore detail that is already missing. Some MP4 files contain no audio track or use codecs FFmpeg cannot read; those files cannot produce an MP3 here.</p>
+        </article>
+
+        <article class="guide-card" id="guide-wav">
+          <h3>How to convert a video into WAV</h3>
+          <p>Follow the same upload steps, but select <strong>WAV · Uncompressed</strong> before starting. ANILA writes 16-bit PCM audio into a WAV container. WAV avoids the additional lossy compression used by MP3, which can be useful for editing or for software that expects PCM audio.</p>
+          <p>Uncompressed audio usually takes substantially more storage than MP3, and WAV cannot improve the quality of a compressed or noisy source. Keep enough free space for the result. The actual file size depends on the source audio's duration, sample rate, and channel layout.</p>
+        </article>
+
+        <article class="guide-card guide-table-card" id="mp3-vs-wav">
+          <h3>MP3 and WAV compared</h3>
+          <div class="comparison-table-wrap" role="region" aria-label="MP3 and WAV comparison table" tabindex="0">
+            <table class="comparison-table">
+              <caption>Practical differences between the audio formats produced by ANILA</caption>
+              <thead><tr><th scope="col">Consideration</th><th scope="col">MP3</th><th scope="col">WAV</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Encoding here</th><td>Lossy, 192 kb/s</td><td>Uncompressed 16-bit PCM</td></tr>
+                <tr><th scope="row">Typical file size</th><td>Smaller; convenient to store and share</td><td>Larger; depends on duration and source audio</td></tr>
+                <tr><th scope="row">Useful for</th><td>Listening, portable devices, and everyday sharing</td><td>Editing workflows that accept PCM audio</td></tr>
+                <tr><th scope="row">Quality note</th><td>Some audio information is discarded during encoding</td><td>No extra lossy encoding, but source quality is unchanged</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Choose the format for how you will use the result. Saving a WAV copy of an already compressed source does not make that source lossless.</p>
+        </article>
+
+        <article class="guide-card" id="supported-formats">
+          <h3>Supported video inputs and outputs</h3>
+          <p>The upload endpoint accepts video files with these extensions: 3GP, AVI, M4V, MKV, MOV, MP4, MPEG, MPG, OGV, TS, WebM, and WMV. The file must contain a readable video stream. Audio extraction additionally needs a readable audio stream.</p>
+          <p>Video conversion can produce MP4, MOV, MKV, or WebM. MP4, MOV, and MKV use H.264 video with AAC audio when an audio stream is available; WebM uses VP8 video with Vorbis audio. The actual result depends on whether the source streams and codecs can be decoded. A supported filename extension alone does not guarantee that a damaged or unusual file can be converted.</p>
+          <p>For format-specific output choices, visit the <a href="#audio-downloader">MP3/WAV controls</a> or the <a href="#video-converter">video conversion controls</a>. Each upload or direct media file is limited to 200 MB.</p>
+        </article>
+
+        <article class="guide-card" id="copyright-safe-use">
+          <h3>Use media you have permission to process</h3>
+          <p>Only convert videos you created, material whose license permits the intended use, or files you otherwise have permission to download and process. Being able to view a public URL does not by itself grant permission to make a copy or derivative file.</p>
+          <p>ANILA recognizes YouTube and Instagram links but does not fetch their media. Use each platform's official features and respect its terms, privacy settings, login requirements, DRM, and download controls. Do not submit private, protected, or confidential material. Read the <a href="/terms">Terms of Service</a> and <a href="/copyright">Copyright Policy</a> before using the converter.</p>
+        </article>
+
+        <article class="guide-card" id="file-privacy">
+          <h3>What happens to your files</h3>
+          <p>Uploads are sent to the Flask server for conversion; processing is not performed solely in your browser. The original source file is removed when the conversion attempt finishes, including a failed attempt. A generated output is kept temporarily and becomes eligible for cleanup after 24 hours. Cleanup runs when the server receives requests, so deletion is best-effort, not a guaranteed timed erasure. Render Free restarts can remove temporary files sooner.</p>
+          <p>Audio history is stored in your browser and records output details, not the media itself. The site also loads Google Analytics 4. For more detail about browser storage, analytics, URL checks, and server-side processing, read the <a href="/privacy">Privacy Policy</a>.</p>
+        </article>
+      </div>
+      <p class="guide-related">More information: <a href="/about">About ANILA</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a>.</p>
+    </section>
+
     <section class="how-section" id="how-it-works" aria-labelledby="howTitle">
       <div class="section-heading"><div><p class="eyebrow">HOW IT WORKS</p><h2 id="howTitle">A simple, responsible workflow</h2></div><p class="section-aside">No accounts. Clear limits. Real files.</p></div>
       <div class="steps-grid">
@@ -169,10 +254,15 @@
     <section class="faq-section" id="faq" aria-labelledby="faqTitle">
       <div class="section-heading"><div><p class="eyebrow">GOOD TO KNOW</p><h2 id="faqTitle">Frequently asked questions</h2></div></div>
       <div class="faq-grid">
-        <details><summary>Can I download audio from YouTube or Instagram?</summary><p>No. ANILA does not retrieve media from social platforms or bypass login, DRM, access controls, or download restrictions. Use official platform features and upload a file only when you are permitted to process it.</p></details>
-        <details><summary>What does the URL downloader support?</summary><p>It can process public, direct video-file links that you are authorized to download. Websites and social links are checked but never fetched; private or protected media is not supported.</p></details>
-        <details><summary>Which video formats can I convert?</summary><p>MP4, MOV, MKV, and WebM are supported as video outputs. Common video inputs such as AVI and M4V are also accepted when FFmpeg can read their codecs.</p></details>
-        <details><summary>How are uploaded files handled?</summary><p>Uploads are processed by this Flask service. Original files are deleted after the conversion attempt; generated files are automatically removed within 24 hours. Do not upload confidential media to a service you do not control.</p></details>
+        <details><summary>Can ANILA download videos from YouTube or Instagram?</summary><p>No. The URL checker can recognize YouTube and Instagram links and provide an official link, but it does not retrieve their media or metadata. It does not bypass DRM, login requirements, private-content restrictions, or platform protections. Use the platform's official features.</p></details>
+        <details><summary>How do I extract MP3 audio from my MP4?</summary><p>Choose the upload tab in <a href="#audio-downloader">Make an audio file</a>, select your authorized MP4, choose MP3, and start the conversion. Wait for processing to finish, then preview or download the result. The MP3 output is encoded at 192 kb/s; the source needs a readable audio track.</p></details>
+        <details><summary>When should I choose WAV instead of MP3?</summary><p>Choose WAV when your editing workflow needs uncompressed 16-bit PCM. WAV files are generally larger. MP3 is lossy and smaller for everyday listening and sharing. Neither format can improve audio that is already missing or degraded in the source. See the <a href="#mp3-vs-wav">format comparison</a>.</p></details>
+        <details><summary>Which video formats can I upload and create?</summary><p>Inputs may use 3GP, AVI, M4V, MKV, MOV, MP4, MPEG, MPG, OGV, TS, WebM, or WMV extensions, up to 200 MB. Outputs are MP3/WAV audio or MP4/MOV/MKV/WebM video. Codec support depends on the source file; see <a href="#supported-formats">supported formats and codecs</a>.</p></details>
+        <details><summary>Can I convert a video with no audio track?</summary><p>Audio output requires a readable audio stream, so a silent video cannot be converted to MP3 or WAV by this tool. Video conversion requires a video stream; its audio stream is optional.</p></details>
+        <details><summary>Can I convert a direct media URL?</summary><p>Only a public direct video-file URL with a supported extension can be considered. You must confirm that you have permission to download and process it. The server validates public hosts, limits downloads to 200 MB and five minutes, and does not fetch general website pages or social-platform streams.</p></details>
+        <details><summary>When are uploaded and converted files removed?</summary><p>The uploaded source is removed when its conversion job finishes or fails. Generated output is eligible for cleanup after 24 hours; cleanup runs on incoming requests, so removal is best-effort. A Render Free restart may discard files sooner. Do not rely on ANILA as permanent storage; see the <a href="/privacy">Privacy Policy</a>.</p></details>
+        <details><summary>Is conversion private and local to my browser?</summary><p>No. Uploaded video is sent to the Flask server for processing with FFmpeg. The browser stores audio conversion history and the selected theme locally, and the site loads Google Analytics 4. Read the <a href="/privacy">Privacy Policy</a> before uploading sensitive media; do not use a server you do not trust.</p></details>
+        <details><summary>Why did a conversion fail?</summary><p>A file can fail if it is damaged, exceeds the size limit, lacks a required stream, uses an unsupported codec, or exceeds processing resources or time limits. Try a shorter supported video encoded with commonly supported codecs. If the problem continues, the <a href="/contact">Contact page</a> explains the available contact option and what technical details are useful to report.</p></details>
       </div>
     </section>
   </main>

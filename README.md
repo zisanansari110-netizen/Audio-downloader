@@ -13,7 +13,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`. To use another FFmpeg executable, set `ANILA_FFMPEG_PATH` to its path. The canonical URL defaults to `https://audio-downloader-free.onrender.com`; set `PUBLIC_BASE_URL` to the canonical site origin when deploying a different domain.
+Open `http://127.0.0.1:5000`. To use another FFmpeg executable, set `ANILA_FFMPEG_PATH` to its path. The canonical URL defaults to `https://audio-downloader-free.onrender.com`; set `PUBLIC_BASE_URL` to the public site origin when deploying a different domain. Canonical, sitemap, and robots URLs always use HTTPS.
 
 ## Deploy
 

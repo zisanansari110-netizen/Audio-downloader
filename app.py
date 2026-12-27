@@ -1,19 +1,19 @@
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import logging
 import os
 import re
 import socket
+import ssl
 import subprocess
 import threading
 import time
 import uuid
-from typing import Callable
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from typing import Callable
+from urllib.parse import urljoin, urlsplit
 from xml.sax.saxutils import escape
 
 from flask import Flask, jsonify, render_template, request, send_file
@@ -53,9 +53,30 @@ _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
 
 
-class _NoRedirectHandler(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, host: str, port: int, connect_ip: str):
+        super().__init__(host, port, timeout=45)
+        self.connect_ip = connect_ip
+
+    def connect(self) -> None:
+        self.sock = socket.create_connection(
+            (self.connect_ip, self.port),
+            self.timeout,
+        )
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, host: str, port: int, connect_ip: str):
+        self.ssl_context = ssl.create_default_context()
+        super().__init__(host, port, timeout=45, context=self.ssl_context)
+        self.connect_ip = connect_ip
+
+    def connect(self) -> None:
+        sock = socket.create_connection(
+            (self.connect_ip, self.port),
+            self.timeout,
+        )
+        self.sock = self.ssl_context.wrap_socket(sock, server_hostname=self.host)
 
 
 def _ffmpeg_executable() -> str:
@@ -128,6 +149,15 @@ def add_security_headers(response):
     return response
 
 
+@app.context_processor
+def add_seo_template_context():
+    base_url = _canonical_base_url()
+    return {
+        "canonical_url": f"{base_url}{request.path}",
+        "site_base_url": base_url,
+    }
+
+
 def _public_hostname(hostname: str) -> str:
     try:
         normalized = hostname.rstrip(".").encode("idna").decode("ascii").lower()
@@ -157,7 +187,7 @@ def _public_hostname(hostname: str) -> str:
     return normalized
 
 
-def _validate_public_dns(hostname: str) -> None:
+def _validate_public_dns(hostname: str) -> tuple[str, ...]:
     normalized = _public_hostname(hostname)
     try:
         records = socket.getaddrinfo(normalized, None, type=socket.SOCK_STREAM)
@@ -165,6 +195,7 @@ def _validate_public_dns(hostname: str) -> None:
         raise ValueError("This media hostname could not be resolved.") from exc
     if not records:
         raise ValueError("This media hostname could not be resolved.")
+    addresses = []
     for record in records:
         ip = record[4][0]
         try:
@@ -173,6 +204,46 @@ def _validate_public_dns(hostname: str) -> None:
             raise ValueError("This media hostname resolved to an invalid address.") from exc
         if not address.is_global:
             raise ValueError("Private and non-public media hosts are not accepted.")
+        if ip not in addresses:
+            addresses.append(ip)
+    return tuple(addresses)
+
+
+def _open_pinned_response(
+    parsed,
+    hostname: str,
+    addresses: tuple[str, ...],
+) -> tuple[http.client.HTTPConnection, http.client.HTTPResponse]:
+    port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+    connection_type = (
+        _PinnedHTTPSConnection if parsed.scheme.lower() == "https" else _PinnedHTTPConnection
+    )
+    target = parsed.path or "/"
+    if parsed.query:
+        target = f"{target}?{parsed.query}"
+    host_header = f"{hostname}:{port}" if parsed.port is not None else hostname
+    last_error = None
+
+    for address in addresses:
+        connection = connection_type(hostname, port, address)
+        try:
+            connection.request(
+                "GET",
+                target,
+                headers={
+                    "Host": host_header,
+                    "User-Agent": "ANILA-Audio-Downloader/1.0",
+                    "Accept": "video/*, audio/*",
+                },
+            )
+            return connection, connection.getresponse()
+        except (http.client.HTTPException, OSError) as exc:
+            connection.close()
+            last_error = exc
+
+    if last_error is not None:
+        raise last_error
+    raise OSError("The media hostname did not resolve to a public address.")
 
 
 def _parse_public_url(value: str):
@@ -216,9 +287,11 @@ def _classify_url(path: str, hostname: str) -> tuple[str, str | None]:
 def home():
     return render_template(
         "home.html",
-        title="ANILA Audio and Video Converter",
-        description="Convert videos you own to MP3, WAV, MP4, MOV, MKV, or WebM with ANILA Audio.",
-        canonical_url=f"{_canonical_base_url()}/",
+        title="ANILA Audio Converter | MP3, WAV & Video",
+        description=(
+            "Convert your own videos to MP3 or WAV audio, or to MP4, MOV, MKV, or WebM. "
+            "Upload a file or use an authorized direct media link with ANILA Audio."
+        ),
     )
 
 
@@ -226,12 +299,32 @@ def home():
 def about():
     return render_template(
         "page.html",
-        title="About ANILA",
-        description="A privacy-conscious audio conversion tool for media you are authorized to use.",
+        title="About ANILA Audio Downloader",
+        description=(
+            "Learn how ANILA Audio converts authorized video files, which formats it supports, "
+            "and how temporary media processing works."
+        ),
         content=[
-            ("A simple, responsible audio workspace", "ANILA Audio Downloader converts local video files you own or have permission to process into MP3 or WAV audio."),
-            ("Built around your files", "Conversion runs on this server using FFmpeg. Uploaded source files are removed when conversion finishes; converted files are automatically cleaned up after 24 hours."),
-            ("Social links are not downloads", "You can validate a public link and open the platform’s official website. ANILA does not retrieve social media content or bypass login, DRM, access controls, or platform restrictions. Direct media links are processed only after you confirm that you have permission."),
+            (
+                "What ANILA does",
+                "ANILA is a Flask application for converting video files into MP3 or WAV audio, or into MP4, MOV, MKV, and WebM video. It provides upload progress, conversion status, an audio preview, and temporary downloads. It does not provide accounts, cloud libraries, batch queues, or media hosting.",
+            ),
+            (
+                "How conversion works",
+                "The application sends an uploaded video to its server and processes it with FFmpeg. Audio extraction selects the first available audio stream; MP3 is encoded at 192 kb/s, while WAV uses uncompressed 16-bit PCM. Video output uses H.264 for MP4, MOV, and MKV, or VP8 for WebM. Codec support can vary with the input.",
+            ),
+            (
+                "Supported sources and limits",
+                "Video uploads may use 3GP, AVI, M4V, MKV, MOV, MP4, MPEG, MPG, OGV, TS, WebM, or WMV extensions. Files are limited to 200 MB. Audio extraction requires a video stream and a readable audio track; video conversion requires a video stream.",
+            ),
+            (
+                "A deliberate boundary for social platforms",
+                "YouTube and Instagram links are recognized so that visitors can open the official platform page, but their media is not fetched. ANILA does not bypass DRM, login requirements, privacy settings, or platform download controls. A direct public media file is accepted only after the visitor confirms permission.",
+            ),
+            (
+                "Temporary processing, not permanent storage",
+                "The uploaded source is removed when its conversion job finishes or fails. Generated files are eligible for cleanup after 24 hours; cleanup runs when the server receives requests, so removal is best-effort and a Render restart may remove files sooner. See the Privacy Policy for the full details.",
+            ),
         ],
     )
 
@@ -240,11 +333,24 @@ def about():
 def contact():
     return render_template(
         "page.html",
-        title="Contact",
-        description="Contact information for ANILA Audio Downloader.",
+        title="Contact ANILA Audio Downloader",
+        description=(
+            "Find ANILA Audio's currently published contact option and practical guidance "
+            "for reporting a technical problem."
+        ),
         content=[
-            ("Contact the project", "This self-hosted project does not include a contact form or an operator email address. For a deployed copy, the site owner should publish a monitored contact address here."),
-            ("Report a technical issue", "When reporting an issue, include your browser, operating system, output format, and the error message. Do not send private media files or passwords."),
+            (
+                "Current contact option",
+                "There is no contact form, published email address, or guaranteed support response for this deployment. The site currently links to the public Instagram profile @zishan_110; use that existing profile if you wish, but its owner may not accept or answer support requests.",
+            ),
+            (
+                "For the site operator",
+                "Before offering this service as a supported product, publish a monitored contact method here and confirm that it can receive technical, privacy, and copyright-related notices. No business address, response time, or support commitment is stated because none is configured in this project.",
+            ),
+            (
+                "Reporting a technical issue",
+                "Include the page or feature, browser and operating system, selected input and output formats, approximate file size, and the exact error message. Do not send media files, passwords, private links, or other sensitive information unless the operator has explicitly provided a secure channel.",
+            ),
         ],
     )
 
@@ -253,13 +359,32 @@ def contact():
 def privacy():
     return render_template(
         "page.html",
-        title="Privacy Policy",
-        description="How ANILA handles uploaded files and local browser preferences.",
+        title="Privacy Policy | ANILA Audio",
+        description=(
+            "Learn how ANILA Audio processes uploaded media and URLs, retains generated files, "
+            "uses browser storage, and configures Google Analytics."
+        ),
         content=[
-            ("Files and conversion", "Video files are sent to the server running this application to convert them. The original upload is deleted after the conversion attempt. Generated audio is kept temporarily and automatically deleted within 24 hours."),
-            ("Links", "Pasted URLs are checked for basic syntax and platform classification. Social-platform and general website links are not fetched. A direct media URL is fetched only when you start conversion and confirm that you have permission; it is not sent to a third-party API."),
-            ("Browser storage", "Conversion history and the selected theme are stored in your browser’s local storage. Clearing that browser data removes them."),
-            ("Deployment", "This project does not add analytics, advertising scripts, accounts, or tracking cookies. A site operator may need to update this policy to describe hosting-provider logs and any services they add."),
+            (
+                "Uploaded files and converted output",
+                "When you upload a video, the file is sent to the Flask server for processing with FFmpeg. The server accepts files up to 200 MB and removes the source upload when the conversion job finishes, including failed conversion attempts. The generated output is stored temporarily in the application's converted-files directory and is eligible for cleanup after 24 hours. Cleanup runs on incoming requests, so deletion is best-effort rather than a guaranteed timed erasure. Render Free restarts may discard temporary files sooner.",
+            ),
+            (
+                "Pasted URLs",
+                "The URL-check action sends the submitted URL to this server for syntax checks and platform classification; it does not fetch media or metadata. YouTube, Instagram, and general website URLs are not downloaded. If you confirm that you have permission, a direct public media URL with a supported video-file extension may be fetched by this server over HTTP or HTTPS, subject to public-host validation, the 200 MB limit, and a five-minute download limit. The source is then processed and removed like an upload.",
+            ),
+            (
+                "Browser storage",
+                "Audio conversion history and the selected color theme are saved in this browser's local storage. History contains the output filename, format, size, creation time, and temporary job identifier—not the media bytes. Clearing site storage removes these browser-side entries. Video conversions are not added to that audio history.",
+            ),
+            (
+                "Analytics, advertising, and hosting",
+                "The page loads a Google Analytics 4 tag configured with measurement ID G-048VQV6G7X. Google may receive usage and technical data according to the tag configuration, the account settings, and Google's applicable terms and privacy disclosures. The HTML also contains the AdSense publisher-verification meta tag for ca-pub-4473151747640960; this project does not load an AdSense ad-serving script or define ad units. The hosting provider may process request and operational logs. The site operator should review actual account settings, consent requirements, and provider terms and update this notice when configuration changes.",
+            ),
+            (
+                "No account or third-party media API",
+                "This application has no user account system and does not send submitted media to a paid conversion API. The server itself receives uploaded files and authorized direct-media URLs for the conversion work described above. Do not submit confidential content to a service unless you trust its operator and hosting environment.",
+            ),
         ],
     )
 
@@ -268,12 +393,32 @@ def privacy():
 def terms():
     return render_template(
         "page.html",
-        title="Terms of Service",
-        description="Terms for using ANILA Audio Downloader.",
+        title="Terms of Service | ANILA Audio",
+        description=(
+            "Review ANILA Audio's terms for authorized media, supported conversion, platform "
+            "restrictions, temporary files, and service availability."
+        ),
         content=[
-            ("Use responsibly", "Only upload media that you own or are authorized to process. You are responsible for complying with applicable law, copyright, and the terms of the source platform."),
-            ("No platform circumvention", "ANILA does not download content from YouTube, Instagram, or other social platforms. Do not use this tool to bypass login requirements, DRM, access controls, or download restrictions."),
-            ("Availability and limits", "The software is provided as-is. The site operator can set upload and processing limits and may discontinue service. Do not upload sensitive or confidential material to a server you do not control."),
+            (
+                "Permission and lawful use",
+                "Use the converter only for media that you created, that is available for your intended use under its license, or that you are otherwise authorized to process. You are responsible for complying with applicable copyright law, licenses, and the source service's terms. Public accessibility alone is not permission to download or convert a file.",
+            ),
+            (
+                "Platform and access restrictions",
+                "ANILA does not fetch YouTube or Instagram media and does not bypass DRM, login requirements, private-content controls, or download protections. Do not use the service to evade technical measures or access content without authorization.",
+            ),
+            (
+                "Files, limits, and temporary availability",
+                "Uploads and direct media files are limited to 200 MB. Direct-file retrieval is subject to a five-minute transfer limit, and an FFmpeg conversion is limited to 20 minutes. Source files are removed when a conversion attempt ends; generated results are temporary, eligible for cleanup after 24 hours, and may disappear sooner after a hosting restart.",
+            ),
+            (
+                "Your files and service risks",
+                "You remain responsible for keeping your own copies of source material and downloaded results. Do not upload confidential or sensitive media to a server you do not control. Conversion can fail because of file damage, unsupported codecs, resource limits, or hosting interruptions; availability and retention are not guaranteed.",
+            ),
+            (
+                "Changes and contact",
+                "The site operator may change limits, features, or availability. No paid service, service-level commitment, or guaranteed support response is offered by this project. See the Contact page for the contact option currently published by the deployment.",
+            ),
         ],
     )
 
@@ -282,12 +427,28 @@ def terms():
 def copyright_policy():
     return render_template(
         "page.html",
-        title="Copyright Policy",
-        description="Copyright and permitted-use information for ANILA Audio Downloader.",
+        title="Copyright Policy | ANILA Audio",
+        description=(
+            "Learn how copyright and platform permissions apply to ANILA Audio, and what "
+            "contact information is currently available for rights concerns."
+        ),
         content=[
-            ("Respect copyright", "Use the converter only for material you created, material in the public domain, or material you have permission to process. A publicly accessible link does not by itself grant permission to download or convert the work."),
-            ("Platform restrictions", "Use each platform’s official features and respect its terms. ANILA does not extract media from social links or circumvent technical restrictions."),
-            ("Copyright concerns", "This self-hosted project has no designated takedown contact. A site operator should publish their legal contact and takedown procedure before offering the service publicly."),
+            (
+                "Use media you are allowed to process",
+                "Only convert work you created, material whose license permits the intended use, public-domain material, or work for which you have permission. A working public URL does not establish ownership or grant a download or derivative-use right.",
+            ),
+            (
+                "Respect source-platform controls",
+                "Use the platform's official viewing, export, or download features and follow its terms. ANILA does not retrieve media from Instagram or YouTube, access private posts, defeat DRM, or bypass other download restrictions.",
+            ),
+            (
+                "Temporary copies",
+                "An authorized file is transferred to the server for processing. The original source file is removed when the conversion job ends; generated outputs are temporary and eligible for cleanup after 24 hours. These processing details do not expand the rights you have in the source work.",
+            ),
+            (
+                "Rights concerns and contact details",
+                "This project does not configure a formal copyright notice procedure or publish a legal email address or business address. The Contact page describes the only public profile currently linked by the site and recommends that the operator publish a monitored rights-contact channel before offering the service publicly. No response time or legal process is promised here.",
+            ),
         ],
     )
 
@@ -317,7 +478,7 @@ def _canonical_base_url() -> str:
         or parsed.fragment
     ):
         raise ValueError("PUBLIC_BASE_URL must be an http or https origin without a path or credentials.")
-    return base_url
+    return f"https://{parsed.netloc}"
 
 
 @app.get("/sitemap.xml")
@@ -340,8 +501,11 @@ def check_url():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify(error="Send the URL as JSON in a field named 'url'."), 400
+    url_value = payload.get("url")
+    if not isinstance(url_value, str):
+        return jsonify(error="Paste a complete URL in the 'url' field."), 400
     try:
-        parsed, hostname = _parse_public_url(payload.get("url"))
+        parsed, hostname = _parse_public_url(url_value)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
 
@@ -376,66 +540,60 @@ def _fetch_direct_media(
         raise ValueError("Only direct authorized video/media links are accepted here.")
 
     current_url = parsed.geturl()
-    for redirect_count in range(4):
+    for _ in range(4):
         redirected, redirected_hostname = _parse_public_url(current_url)
-        _validate_public_dns(redirected_hostname)
-
-        request = Request(
-            current_url,
-            headers={
-                "User-Agent": "ANILA-Audio-Downloader/1.0",
-                "Accept": "video/*, audio/*",
-            },
-            method="GET",
-        )
+        addresses = _validate_public_dns(redirected_hostname)
         try:
-            response = build_opener(_NoRedirectHandler()).open(request, timeout=45)
-            status = getattr(response, "status", response.getcode())
-            if status not in range(200, 300):
-                raise ValueError(f"The media server returned HTTP {status}.")
-            content_type = (response.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-            content_length = None
-            content_length_header = response.headers.get("Content-Length")
-            if content_length_header:
-                try:
-                    content_length = int(content_length_header)
-                except ValueError as exc:
-                    raise ValueError("The media server returned an invalid content length.") from exc
-                if content_length <= 0:
-                    raise ValueError("The direct media link is empty.")
-                if content_length > MAX_UPLOAD_BYTES:
-                    raise ValueError("The direct media file exceeds the 200 MB limit.")
-
-            downloaded = 0
-            deadline = time.monotonic() + 5 * 60
-            with destination.open("wb") as output_file:
-                while True:
-                    if time.monotonic() > deadline:
-                        raise TimeoutError("Direct media download exceeded the 5-minute limit.")
-                    chunk = response.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    downloaded += len(chunk)
-                    if downloaded > MAX_UPLOAD_BYTES:
+            connection, response = _open_pinned_response(
+                redirected,
+                redirected_hostname,
+                addresses,
+            )
+            try:
+                status = response.status
+                if status in {301, 302, 303, 307, 308}:
+                    location = response.headers.get("Location")
+                    if not location:
+                        raise ValueError("The media server returned an invalid redirect.")
+                    current_url = urljoin(redirected.geturl(), location)
+                    continue
+                if status not in range(200, 300):
+                    raise ValueError(f"The media server returned HTTP {status}.")
+                content_type = (response.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                content_length = None
+                content_length_header = response.headers.get("Content-Length")
+                if content_length_header:
+                    try:
+                        content_length = int(content_length_header)
+                    except ValueError as exc:
+                        raise ValueError("The media server returned an invalid content length.") from exc
+                    if content_length <= 0:
+                        raise ValueError("The direct media link is empty.")
+                    if content_length > MAX_UPLOAD_BYTES:
                         raise ValueError("The direct media file exceeds the 200 MB limit.")
-                    output_file.write(chunk)
-                    if progress_callback:
-                        progress_callback(downloaded, content_length)
-            if downloaded == 0:
-                raise ValueError("The direct media link returned an empty file.")
-            return content_type, Path(parsed.path).name or "authorized-media"
-        except HTTPError as exc:
-            if exc.code in {301, 302, 303, 307, 308}:
-                location = exc.headers.get("Location")
-                if not location:
-                    raise ValueError("The media server returned an invalid redirect.") from exc
-                base_url = redirected.geturl()
-                from urllib.parse import urljoin
-                current_url = urljoin(base_url, location)
-                exc.close()
-                continue
-            raise ValueError(f"The media server returned HTTP {exc.code}.") from exc
-        except (URLError, TimeoutError, OSError) as exc:
+
+                downloaded = 0
+                deadline = time.monotonic() + 5 * 60
+                with destination.open("wb") as output_file:
+                    while True:
+                        if time.monotonic() > deadline:
+                            raise TimeoutError("Direct media download exceeded the 5-minute limit.")
+                        chunk = response.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        downloaded += len(chunk)
+                        if downloaded > MAX_UPLOAD_BYTES:
+                            raise ValueError("The direct media file exceeds the 200 MB limit.")
+                        output_file.write(chunk)
+                        if progress_callback:
+                            progress_callback(downloaded, content_length)
+                if downloaded == 0:
+                    raise ValueError("The direct media link returned an empty file.")
+                return content_type, Path(redirected.path).name or "authorized-media"
+            finally:
+                response.close()
+                connection.close()
+        except (http.client.HTTPException, TimeoutError, OSError) as exc:
             if isinstance(exc, TimeoutError):
                 raise
             raise ValueError("Could not download the direct media link. It may be unavailable or restricted.") from exc
@@ -448,11 +606,13 @@ def convert_link():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify(error="Send the direct media URL as JSON."), 400
+    url_value = payload.get("url")
+    if not isinstance(url_value, str):
+        return jsonify(error="Send a valid direct media URL."), 400
     output_format = str(payload.get("format", "mp3")).lower()
     if output_format not in AUDIO_OUTPUT_FORMATS:
         return jsonify(error="Choose MP3 or WAV as the output format."), 400
 
-    url_value = payload.get("url")
     try:
         parsed, hostname = _parse_public_url(url_value)
         platform, _ = _classify_url(parsed.path, hostname)

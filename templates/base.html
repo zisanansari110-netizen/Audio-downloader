@@ -6,10 +6,21 @@
   <meta name="theme-color" content="#070b14">
   <meta name="description" content="{{ description }}">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="{{ title }} - ANILA Audio Downloader">
+  <meta property="og:site_name" content="ANILA Audio">
+  <meta property="og:title" content="{{ title }}">
   <meta property="og:description" content="{{ description }}">
-  <title>{{ title }} - ANILA Audio Downloader</title>
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ site_base_url }}/static/brand.svg">
+  <meta property="og:image:type" content="image/svg+xml">
+  <meta property="og:image:alt" content="ANILA Audio logo">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ title }}">
+  <meta name="twitter:description" content="{{ description }}">
+  <meta name="twitter:image" content="{{ site_base_url }}/static/brand.svg">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <title>{{ title }}</title>
   {% block meta %}{% endblock %}
+  {% block structured_data %}{% endblock %}
   <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/script.js" defer></script>

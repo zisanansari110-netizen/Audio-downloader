@@ -135,7 +135,6 @@ h1, h2, h3, p { margin-top: 0; }
 .result-topline { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; font-weight: 700; }.progress-track { display: block; width: 100%; height: 5px; overflow: hidden; margin-top: 9px; border: 0; border-radius: 99px; appearance: none; background: var(--line); }.progress-track::-webkit-progress-bar { border-radius: 99px; background: var(--line); }.progress-track::-webkit-progress-value { border-radius: 99px; background: linear-gradient(90deg, var(--purple), var(--mint)); transition: width .25s ease; }.progress-track::-moz-progress-bar { border-radius: 99px; background: linear-gradient(90deg, var(--purple), var(--mint)); }
 .result-message { margin: 7px 0 0; color: var(--muted); font-size: 10px; }.audio-output { display: flex; align-items: center; gap: 14px; margin-top: 15px; }.audio-output audio { width: min(100%, 470px); height: 39px; }.download-button { white-space: nowrap; }
 .inline-status { min-height: 0; margin: 0; color: var(--danger); font-size: 11px; }.inline-status[data-state="success"] { color: var(--success); }.inline-status:not(:empty) { margin-top: 11px; }
-.ad-slot { display: grid; min-height: 58px; place-items: center; margin: 14px 0 0; border: 1px dashed var(--line); border-radius: 11px; color: var(--faint); font-size: 9px; letter-spacing: .04em; }
 .field-label { display: block; margin-top: 18px; }
 .url-input-wrap { position: relative; display: flex; align-items: center; }
 .url-leading-icon { position: absolute; left: 14px; color: var(--purple); font-size: 17px; }
@@ -163,6 +162,33 @@ h1, h2, h3, p { margin-top: 0; }
 .video-download-button.hidden { display: none; }
 .video-download-button:not(.hidden) { display: inline-flex; }
 
+.guide-section { padding-top: 76px; }
+.guide-intro { max-width: 860px; margin-bottom: 22px; color: var(--muted); font-size: 14px; line-height: 1.8; }
+.guide-intro p { margin-bottom: 12px; }
+.guide-intro a, .guide-card a, .guide-related a, .contact-profile a, .related-pages a { color: var(--purple); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--purple) 45%, transparent); text-underline-offset: 3px; }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.guide-card { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.guide-card h3 { margin: 0 0 10px; font-family: Manrope, sans-serif; font-size: 16px; line-height: 1.4; }
+.guide-card p, .guide-card li { color: var(--muted); font-size: 13px; line-height: 1.75; }
+.guide-card p:last-child { margin-bottom: 0; }
+.guide-card ol { margin: 0 0 13px; padding-left: 22px; }
+.guide-card li { padding-left: 3px; }
+.guide-table-card { grid-column: 1 / -1; }
+.comparison-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.comparison-table { width: 100%; min-width: 610px; border-collapse: collapse; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.comparison-table caption { padding: 11px 13px; color: var(--muted); text-align: left; }
+.comparison-table th, .comparison-table td { padding: 11px 13px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.comparison-table thead th { color: var(--text); background: var(--panel-raised); font-weight: 700; }
+.comparison-table tbody th { color: var(--text); font-weight: 600; }
+.comparison-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--panel-raised) 45%, transparent); }
+.comparison-table-wrap:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.guide-related { margin: 17px 0 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.contact-profile { margin: -12px 0 24px; color: var(--muted); font-size: 13px; }
+.related-pages { margin-top: 24px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+.related-pages h2 { margin: 0 0 10px; font-family: Manrope, sans-serif; font-size: 14px; }
+.related-pages ul { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.related-pages a { font-size: 12px; }
+
 .history-section, .how-section, .faq-section { padding-top: 76px; }
 .history-heading { margin-bottom: 13px; }
 .text-button { padding: 6px 0; border: 0; background: none; color: var(--muted); font-size: 10px; cursor: pointer; }.text-button:hover { color: var(--text); }
@@ -185,6 +211,7 @@ h1, h2, h3, p { margin-top: 0; }
 .faq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .faq-grid details { padding: 14px 16px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }
 .faq-grid summary { position: relative; padding-right: 22px; color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer; list-style: none; }
+.faq-grid summary:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; border-radius: 3px; }
 .faq-grid summary::-webkit-details-marker { display: none; }.faq-grid summary::after { position: absolute; right: 0; color: var(--purple); content: "+"; font-size: 17px; line-height: 1; }.faq-grid details[open] summary::after { content: "−"; }
 .faq-grid details p { margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
 .site-footer { margin-top: 83px; padding: 24px 0 18px; border-top: 1px solid var(--line); }
@@ -242,6 +269,8 @@ h1, h2, h3, p { margin-top: 0; }
   .section-heading { align-items: flex-start; }.section-heading .privacy-chip { max-width: 145px; white-space: normal; }
   .history-section, .how-section, .faq-section { padding-top: 55px; }
   .steps-grid, .faq-grid { grid-template-columns: 1fr; }.step-card { min-height: 0; padding: 16px; }.step-icon { margin-bottom: 10px; }
+  .guide-section { padding-top: 55px; }.guide-grid { grid-template-columns: 1fr; }.guide-table-card { grid-column: auto; }.guide-card { padding: 16px; }.guide-intro { font-size: 13px; }
+  .related-pages ul { flex-direction: column; gap: 7px; }
   .section-aside { max-width: 120px; text-align: right; font-size: 9px; }
   .site-footer { margin-top: 59px; }.footer-main { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }.footer-links { justify-content: flex-start; gap: 9px 15px; }
   .footer-bottom { flex-direction: column; gap: 3px; font-size: 8px; }

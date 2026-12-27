@@ -1,15 +1,37 @@
+import html
 import io
+import json
 import os
+import re
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 import imageio_ffmpeg
 
 import app as anila
+
+
+class _PageLinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.ids = set()
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if attributes.get("id"):
+            self.ids.add(attributes["id"])
+        if tag == "a" and attributes.get("href"):
+            self.links.append(attributes["href"])
 
 
 def _raise_test_server_error():
@@ -102,7 +124,149 @@ class AnilaAppTests(unittest.TestCase):
         self.assertIn(b'id="videoOutputFormat"', response.data)
         self.assertIn(b'name="google-adsense-account"', response.data)
         self.assertIn(b'https://audio-downloader-free.onrender.com/', response.data)
+        self.assertIn(b'G-048VQV6G7X', response.data)
         self.assertNotIn(b"Soundform Studio", response.data)
+
+    def test_homepage_has_original_conversion_guides_and_format_comparison(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        self.assertIn("How to convert an authorized MP4 to MP3", page)
+        self.assertIn("How to convert a video into WAV", page)
+        self.assertIn("MP3 and WAV compared", page)
+        self.assertIn("Use media you have permission to process", page)
+        self.assertIn("What happens to your files", page)
+        self.assertIn("Google Analytics 4", page)
+        self.assertIn('<table class="comparison-table">', page)
+        self.assertIn('<th scope="col">MP3</th>', page)
+        self.assertIn('href="/privacy"', page)
+        self.assertIn('href="/copyright"', page)
+        self.assertGreater(len(re.sub(r"<[^>]+>", " ", page)), 6000)
+
+    def test_information_pages_contain_substantive_content(self):
+        minimum_sections = {
+            "/about": 5,
+            "/contact": 3,
+            "/privacy": 5,
+            "/terms": 5,
+            "/copyright": 4,
+        }
+        for path, section_count in minimum_sections.items():
+            with self.subTest(path=path):
+                page = self.client.get(path).get_data(as_text=True)
+                self.assertGreaterEqual(page.count('<section><h2>'), section_count)
+                self.assertIn('class="related-pages"', page)
+                self.assertIn('href="/"', page)
+        contact_page = self.client.get("/contact").get_data(as_text=True)
+        self.assertIn("@zishan_110 on Instagram", contact_page)
+        self.assertNotRegex(contact_page, r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
+
+    def test_ad_verification_remains_but_no_ad_units_are_loaded(self):
+        for path in ("/", "/about", "/contact", "/privacy", "/terms", "/copyright"):
+            with self.subTest(path=path):
+                page = self.client.get(path).get_data(as_text=True)
+                self.assertIn('name="google-adsense-account" content="ca-pub-4473151747640960"', page)
+                self.assertNotRegex(page, r"(?i)adsbygoogle|adsbygoogle\.js|pagead/js/adsbygoogle")
+                self.assertNotIn('class="ad-slot"', page)
+
+    def test_rendered_internal_links_and_fragment_targets_resolve(self):
+        pages = ("/", "/about", "/contact", "/privacy", "/terms", "/copyright")
+        page_bodies = {
+            path: self.client.get(path).get_data(as_text=True)
+            for path in pages
+        }
+        route_cache = dict(page_bodies)
+        for source_path, page in page_bodies.items():
+            parser = _PageLinkParser()
+            parser.feed(page)
+            for href in parser.links:
+                target = urlsplit(href)
+                if target.scheme or target.netloc or not target.path:
+                    continue
+                destination = target.path
+                with self.subTest(source=source_path, href=href):
+                    if destination not in route_cache:
+                        response = self.client.get(destination)
+                        self.assertEqual(response.status_code, 200)
+                        route_cache[destination] = response.get_data(as_text=True)
+                    if target.fragment:
+                        self.assertIn(f'id="{target.fragment}"', route_cache[destination])
+
+    def test_rendered_pages_have_unique_https_seo_metadata_and_internal_links(self):
+        pages = {
+            "/": "ANILA Audio Converter | MP3, WAV & Video",
+            "/about": "About ANILA Audio Downloader",
+            "/contact": "Contact ANILA Audio Downloader",
+            "/privacy": "Privacy Policy | ANILA Audio",
+            "/terms": "Terms of Service | ANILA Audio",
+            "/copyright": "Copyright Policy | ANILA Audio",
+        }
+        descriptions = set()
+        for path, title in pages.items():
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                page = response.get_data(as_text=True)
+                expected_url = f"https://audio-downloader-free.onrender.com{path}"
+                self.assertIn(f'<title>{html.escape(title)}</title>', page)
+                self.assertIn(f'<link rel="canonical" href="{expected_url}">', page)
+                self.assertIn(f'<meta property="og:url" content="{expected_url}">', page)
+                self.assertIn('property="og:image"', page)
+                description = re.search(r'<meta name="description" content="([^"]+)">', page)
+                self.assertIsNotNone(description)
+                description_text = html.unescape(description.group(1))
+                self.assertGreaterEqual(len(description_text), 80)
+                self.assertLessEqual(len(description_text), 160)
+                descriptions.add(description_text)
+                self.assertIn('href="/about"', page)
+                self.assertIn('href="/privacy"', page)
+        self.assertEqual(len(descriptions), len(pages))
+        brand_image = self.client.get("/static/brand.svg")
+        self.assertEqual(brand_image.status_code, 200)
+        self.assertEqual(brand_image.mimetype, "image/svg+xml")
+        brand_image.close()
+
+        home_page = self.client.get("/").get_data(as_text=True)
+        schema_match = re.search(
+            r'<script type="application/ld\+json">(.*?)</script>',
+            home_page,
+        )
+        self.assertIsNotNone(schema_match)
+        schema = json.loads(schema_match.group(1))
+        graph_types = {item["@type"] for item in schema["@graph"]}
+        self.assertEqual(graph_types, {"WebSite", "WebPage"})
+        self.assertNotIn("aggregateRating", schema_match.group(1))
+        self.assertNotIn('"review"', schema_match.group(1))
+
+    def test_robots_and_sitemap_list_only_https_indexable_pages(self):
+        expected_urls = {
+            f"https://audio-downloader-free.onrender.com{path}"
+            for path in ("/", "/about", "/contact", "/privacy", "/terms", "/copyright")
+        }
+        robots = self.client.get("/robots.txt")
+        self.assertEqual(robots.mimetype, "text/plain")
+        self.assertIn("User-agent: *\nAllow: /", robots.get_data(as_text=True))
+        self.assertIn("Sitemap: https://audio-downloader-free.onrender.com/sitemap.xml", robots.get_data(as_text=True))
+
+        sitemap = self.client.get("/sitemap.xml")
+        self.assertEqual(sitemap.mimetype, "application/xml")
+        xml = ElementTree.fromstring(sitemap.data)
+        namespace = {"sitemap": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        urls = {
+            node.text
+            for node in xml.findall("sitemap:url/sitemap:loc", namespace)
+        }
+        self.assertEqual(urls, expected_urls)
+
+    def test_public_base_url_is_normalized_to_https_for_seo_urls(self):
+        with patch.dict(os.environ, {"PUBLIC_BASE_URL": "http://seo.example.test/"}):
+            page = self.client.get("/about").get_data(as_text=True)
+            robots = self.client.get("/robots.txt").get_data(as_text=True)
+            sitemap = self.client.get("/sitemap.xml").get_data(as_text=True)
+        self.assertIn('rel="canonical" href="https://seo.example.test/about"', page)
+        self.assertIn("Sitemap: https://seo.example.test/sitemap.xml", robots)
+        self.assertIn("https://seo.example.test/about", sitemap)
+        self.assertNotIn("http://seo.example.test", page + robots + sitemap)
 
     def test_direct_media_url_is_classified_as_authorized_downloadable_link(self):
         response = self.client.post(
@@ -136,6 +300,84 @@ class AnilaAppTests(unittest.TestCase):
                 response = self.client.post("/api/check-url", json={"url": value})
                 self.assertEqual(response.status_code, 400)
                 self.assertIn("error", response.get_json())
+
+    def test_url_endpoints_reject_non_string_values(self):
+        for value in (None, 42, ["https://example.com/video.mp4"]):
+            with self.subTest(value=value):
+                checked = self.client.post("/api/check-url", json={"url": value})
+                converted = self.client.post(
+                    "/api/convert-link",
+                    json={"url": value, "format": "mp3", "authorized": True},
+                )
+                self.assertEqual(checked.status_code, 400)
+                self.assertEqual(converted.status_code, 400)
+
+    def test_dns_validation_returns_public_ips_and_rejects_mixed_answers(self):
+        public_record = (0, 0, 0, "", ("8.8.8.8", 0))
+        private_record = (0, 0, 0, "", ("127.0.0.1", 0))
+        with patch("app.socket.getaddrinfo", return_value=[public_record]):
+            self.assertEqual(anila._validate_public_dns("media.example.com"), ("8.8.8.8",))
+        with patch("app.socket.getaddrinfo", return_value=[public_record, private_record]):
+            with self.assertRaisesRegex(ValueError, "Private and non-public"):
+                anila._validate_public_dns("media.example.com")
+
+    def test_pinned_http_connection_uses_the_validated_ip(self):
+        with patch("app.socket.create_connection", return_value=io.BytesIO()) as connect:
+            connection = anila._PinnedHTTPConnection("media.example.com", 80, "8.8.8.8")
+            connection.connect()
+            connect.assert_called_once_with(("8.8.8.8", 80), connection.timeout)
+            connection.close()
+
+    def test_pinned_https_connection_preserves_hostname_for_certificate_checks(self):
+        with patch("app.socket.create_connection", return_value=io.BytesIO()) as connect:
+            with patch("app.ssl.create_default_context") as create_context:
+                wrapped_socket = io.BytesIO()
+                create_context.return_value.wrap_socket.return_value = wrapped_socket
+                connection = anila._PinnedHTTPSConnection("media.example.com", 443, "8.8.8.8")
+                connection.connect()
+                connect.assert_called_once_with(("8.8.8.8", 443), connection.timeout)
+                create_context.return_value.wrap_socket.assert_called_once_with(
+                    connect.return_value,
+                    server_hostname="media.example.com",
+                )
+                self.assertIs(connection.sock, wrapped_socket)
+                connection.close()
+
+    def test_direct_media_fetch_downloads_from_pinned_source_after_redirect(self):
+        media = b"authorized test media"
+
+        class MediaHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == "/redirect.mp4":
+                    self.send_response(302)
+                    self.send_header("Location", "/authorized.mp4")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "video/mp4")
+                self.send_header("Content-Length", str(len(media)))
+                self.end_headers()
+                self.wfile.write(media)
+
+            def log_message(self, _format, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), MediaHandler)
+        server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+        server_thread.start()
+        destination = Path(self.temp_dir.name) / "authorized.mp4"
+        source_url = f"http://media.example.com:{server.server_port}/redirect.mp4"
+        try:
+            with patch("app._validate_public_dns", return_value=("127.0.0.1",)):
+                content_type, filename = anila._fetch_direct_media(source_url, destination)
+            self.assertEqual(content_type, "video/mp4")
+            self.assertEqual(filename, "authorized.mp4")
+            self.assertEqual(destination.read_bytes(), media)
+        finally:
+            server.shutdown()
+            server.server_close()
+            server_thread.join(timeout=3)
 
     def test_legal_pages_and_sitemap_are_available(self):
         for path in ("/about", "/contact", "/privacy", "/terms", "/copyright", "/robots.txt", "/sitemap.xml"):
