@@ -239,6 +239,12 @@
           <p>Audio history is stored in your browser and records output details, not the media itself. The site also loads Google Analytics 4. For more detail about browser storage, analytics, URL checks, and server-side processing, read the <a href="/privacy">Privacy Policy</a>.</p>
         </article>
       </div>
+      <div class="seo-chip-row" aria-label="Dedicated format converters">
+        <span>Popular converters:</span>
+        {% for page in seo_tool_pages %}
+        <a class="seo-chip" href="{{ page.path }}">{{ page.label }}</a>
+        {% endfor %}
+      </div>
       <p class="guide-related">More information: <a href="/about">About ANILA</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a>.</p>
     </section>
 

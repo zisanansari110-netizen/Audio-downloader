@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <main class="policy-main error-main">
+      <p class="eyebrow">404 ERROR</p>
+      <h1>Page not found</h1>
+      <p class="policy-intro">The link you opened does not exist or may have moved. Head back to the converter to process your audio or video files.</p>
+      <div class="seo-cta-row">
+        <a class="button button-primary" href="/#audio-downloader">Open Audio Converter <span aria-hidden="true">→</span></a>
+        <a class="button button-secondary" href="/#video-converter">Open Video Converter</a>
+      </div>
+      <nav class="related-pages" aria-label="Helpful links">
+        <h2>Popular pages</h2>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/mp4-to-mp3">MP4 to MP3</a></li>
+          <li><a href="/video-to-wav">Video to WAV</a></li>
+          <li><a href="/mkv-to-mp4">MKV to MP4</a></li>
+          <li><a href="/copyright">Copyright Policy</a></li>
+          <li><a href="/contact">Contact</a></li>
+        </ul>
+      </nav>
+    </main>
+{% endblock %}

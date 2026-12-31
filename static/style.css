@@ -227,6 +227,16 @@ h1, h2, h3, p { margin-top: 0; }
 .policy-card section { padding: 19px 0; border-bottom: 1px solid var(--line); }.policy-card section:last-child { border-bottom: 0; }
 .policy-card h2 { margin: 0 0 7px; font-family: Manrope, sans-serif; font-size: 16px; }.policy-card p { margin: 0; color: var(--muted); font-size: 13px; }
 .back-link { display: inline-block; margin-top: 22px; color: var(--purple); font-size: 12px; font-weight: 700; }.policy-footer { margin-top: 20px; }
+.seo-chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.seo-chip { padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); color: var(--text); font-size: 11px; font-weight: 600; transition: border-color .18s ease, color .18s ease; }
+.seo-chip:hover { border-color: var(--purple); color: var(--purple); }
+.seo-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 26px; }
+.seo-steps { margin: 0; padding-left: 22px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.seo-steps li { margin-bottom: 6px; }
+.seo-faq-section { margin-top: 28px; }
+.seo-faq-section h2 { margin: 0 0 12px; font-family: Manrope, sans-serif; font-size: 18px; }
+.seo-faq-list { grid-template-columns: 1fr; }
+.error-main { padding-bottom: 70px; }
 
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }

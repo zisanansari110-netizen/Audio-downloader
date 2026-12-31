@@ -158,16 +158,85 @@ class AnilaAppTests(unittest.TestCase):
                 self.assertIn('class="related-pages"', page)
                 self.assertIn('href="/"', page)
         contact_page = self.client.get("/contact").get_data(as_text=True)
-        self.assertIn("@zishan_110 on Instagram", contact_page)
+        self.assertIn("@_zishan_110 on Instagram", contact_page)
+        self.assertNotIn("For the site operator", contact_page)
+        self.assertNotIn("Before offering this service", contact_page)
         self.assertNotRegex(contact_page, r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
 
-    def test_ad_verification_remains_but_no_ad_units_are_loaded(self):
+    def test_optional_contact_email_and_support_url_env_vars(self):
+        with patch.dict(
+            os.environ,
+            {
+                "CONTACT_EMAIL": "support@example.com",
+                "SUPPORT_URL": "https://buymeacoffee.com/anila-example",
+            },
+        ):
+            contact_page = self.client.get("/contact").get_data(as_text=True)
+            home_page = self.client.get("/").get_data(as_text=True)
+        self.assertIn('href="mailto:support@example.com"', contact_page)
+        self.assertIn('href="https://buymeacoffee.com/anila-example"', home_page)
+
+    def test_ad_verification_script_ads_txt_and_csp_are_configured(self):
         for path in ("/", "/about", "/contact", "/privacy", "/terms", "/copyright"):
             with self.subTest(path=path):
-                page = self.client.get(path).get_data(as_text=True)
+                response = self.client.get(path)
+                page = response.get_data(as_text=True)
+                csp = response.headers.get("Content-Security-Policy", "")
                 self.assertIn('name="google-adsense-account" content="ca-pub-4473151747640960"', page)
-                self.assertNotRegex(page, r"(?i)adsbygoogle|adsbygoogle\.js|pagead/js/adsbygoogle")
-                self.assertNotIn('class="ad-slot"', page)
+                self.assertIn("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4473151747640960", page)
+                self.assertIn("https://pagead2.googlesyndication.com", csp)
+                self.assertIn("https://www.googletagmanager.com", csp)
+                self.assertIn("frame-src", csp)
+                self.assertNotIn("For the site operator", page)
+                self.assertNotIn("recommends that the operator", page)
+        ads_txt = self.client.get("/ads.txt")
+        self.assertEqual(ads_txt.status_code, 200)
+        self.assertEqual(ads_txt.mimetype, "text/plain")
+        self.assertEqual(
+            ads_txt.get_data(as_text=True).strip(),
+            "google.com, pub-4473151747640960, DIRECT, f08c47fec0942fa0",
+        )
+        privacy_page = self.client.get("/privacy").get_data(as_text=True)
+        self.assertIn("Google AdSense", privacy_page)
+        self.assertIn("adssettings.google.com", privacy_page)
+
+    def test_dmca_redirects_and_404_is_branded_for_html_or_json_for_api(self):
+        dmca = self.client.get("/dmca")
+        self.assertEqual(dmca.status_code, 301)
+        self.assertTrue(dmca.headers["Location"].endswith("/copyright"))
+        missing_html = self.client.get("/does-not-exist")
+        self.assertEqual(missing_html.status_code, 404)
+        self.assertIn(b"Page not found", missing_html.data)
+        self.assertIn(b'content="noindex"', missing_html.data)
+        self.assertIn(b"ANILA", missing_html.data)
+        missing_api = self.client.get("/api/does-not-exist")
+        self.assertEqual(missing_api.status_code, 404)
+        self.assertIn("error", missing_api.get_json())
+
+    def test_seo_tool_landing_pages_have_valid_metadata_and_faq_schema(self):
+        seen_titles = set()
+        seen_descriptions = set()
+        for slug, page_data in anila.SEO_TOOL_PAGES.items():
+            with self.subTest(slug=slug):
+                response = self.client.get(page_data["path"])
+                self.assertEqual(response.status_code, 200)
+                body = response.get_data(as_text=True)
+                self.assertIn(f"<title>{html.escape(page_data['title'])}</title>", body)
+                seen_titles.add(page_data["title"])
+                self.assertGreaterEqual(len(page_data["description"]), 80)
+                self.assertLessEqual(len(page_data["description"]), 160)
+                seen_descriptions.add(page_data["description"])
+                self.assertIn(f'href="{page_data["cta_href"]}"', body)
+                schema_match = re.search(
+                    r'<script type="application/ld\+json">(.*?)</script>',
+                    body,
+                )
+                self.assertIsNotNone(schema_match)
+                schema = json.loads(schema_match.group(1))
+                types = {item["@type"] for item in schema["@graph"]}
+                self.assertEqual(types, {"WebPage", "FAQPage"})
+        self.assertEqual(len(seen_titles), len(anila.SEO_TOOL_PAGES))
+        self.assertEqual(len(seen_descriptions), len(anila.SEO_TOOL_PAGES))
 
     def test_rendered_internal_links_and_fragment_targets_resolve(self):
         pages = ("/", "/about", "/contact", "/privacy", "/terms", "/copyright")
@@ -241,7 +310,15 @@ class AnilaAppTests(unittest.TestCase):
     def test_robots_and_sitemap_list_only_https_indexable_pages(self):
         expected_urls = {
             f"https://audio-downloader-free.onrender.com{path}"
-            for path in ("/", "/about", "/contact", "/privacy", "/terms", "/copyright")
+            for path in (
+                "/",
+                "/about",
+                "/contact",
+                "/privacy",
+                "/terms",
+                "/copyright",
+                *[page["path"] for page in anila.SEO_TOOL_PAGES.values()],
+            )
         }
         robots = self.client.get("/robots.txt")
         self.assertEqual(robots.mimetype, "text/plain")
@@ -392,7 +469,7 @@ class AnilaAppTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b'href="https://www.instagram.com/_zishan_110/"', response.data)
                 self.assertIn(b'src="/static/instagram-profile.jpg"', response.data)
-                self.assertIn(b"@zishan_110", response.data)
+                self.assertIn(b"@_zishan_110", response.data)
 
         avatar = self.client.get("/static/instagram-profile.jpg")
         self.assertEqual(avatar.status_code, 200)

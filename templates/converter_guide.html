@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block structured_data %}
+  {% set faq_entities = [] %}
+  {% for question, answer in tool_page.faqs %}
+    {% set _ = faq_entities.append({
+      "@type": "Question",
+      "name": question,
+      "acceptedAnswer": {"@type": "Answer", "text": answer}
+    }) %}
+  {% endfor %}
+  {% set structured_data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": canonical_url ~ "#webpage",
+        "url": canonical_url,
+        "name": tool_page.title,
+        "description": tool_page.description,
+        "inLanguage": "en",
+        "isPartOf": {"@id": site_base_url ~ "/#website"}
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": faq_entities
+      }
+    ]
+  } %}
+  <script type="application/ld+json">{{ structured_data|tojson }}</script>
+{% endblock %}
+
+{% block content %}
+    <main class="policy-main seo-guide-main">
+      <p class="eyebrow">{{ tool_page.eyebrow }}</p>
+      <h1>{{ tool_page.heading }}</h1>
+      <p class="policy-intro">{{ tool_page.description }}</p>
+
+      <div class="seo-cta-row">
+        <a class="button button-primary" href="{{ tool_page.cta_href }}">{{ tool_page.cta_label }} <span aria-hidden="true">→</span></a>
+        <span class="privacy-chip"><span class="privacy-dot" aria-hidden="true"></span> {{ tool_page.input_format }} → {{ tool_page.output_format }}</span>
+      </div>
+
+      <div class="policy-card">
+        <section>
+          <h2>How to convert {{ tool_page.label }}</h2>
+          <ol class="seo-steps">
+            {% for step in tool_page.steps %}
+            <li>{{ step }}</li>
+            {% endfor %}
+          </ol>
+        </section>
+        {% for heading, paragraph in tool_page.highlights %}
+        <section><h2>{{ heading }}</h2><p>{{ paragraph }}</p></section>
+        {% endfor %}
+      </div>
+
+      <section class="seo-faq-section" aria-labelledby="toolFaqTitle">
+        <h2 id="toolFaqTitle">Frequently asked questions</h2>
+        <div class="faq-grid seo-faq-list">
+          {% for question, answer in tool_page.faqs %}
+          <details><summary>{{ question }}</summary><p>{{ answer }}</p></details>
+          {% endfor %}
+        </div>
+      </section>
+
+      <nav class="related-pages" aria-label="More converters">
+        <h2>Popular converters</h2>
+        <ul>
+          <li><a href="/">All tools</a></li>
+          {% for page in seo_tool_pages %}
+            {% if page.path != tool_page.path %}
+            <li><a href="{{ page.path }}">{{ page.label }}</a></li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </nav>
+      <a class="back-link" href="/">Back to ANILA Audio</a>
+    </main>
+{% endblock %}

@@ -16,7 +16,7 @@ from typing import Callable
 from urllib.parse import urljoin, urlsplit
 from xml.sax.saxutils import escape
 
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, jsonify, redirect, render_template, request, send_file, url_for
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
@@ -133,6 +133,212 @@ def cleanup_expired_media() -> None:
     _cleanup_old_files()
 
 
+ADSENSE_PUBLISHER_ID = os.environ.get("ADSENSE_PUBLISHER_ID", "pub-4473151747640960").strip() or "pub-4473151747640960"
+INSTAGRAM_HANDLE = "@_zishan_110"
+INSTAGRAM_URL = "https://www.instagram.com/_zishan_110/"
+
+SEO_TOOL_PAGES: dict[str, dict] = {
+    "mp4-to-mp3": {
+        "path": "/mp4-to-mp3",
+        "label": "MP4 to MP3",
+        "title": "MP4 to MP3 Converter Online | ANILA Audio",
+        "heading": "Convert MP4 to MP3",
+        "eyebrow": "AUDIO EXTRACTOR · MP3 192 KB/S",
+        "description": (
+            "Extract clear 192 kb/s MP3 audio from your authorized MP4 videos online. "
+            "No account needed, 200 MB upload limit, and automatic source cleanup."
+        ),
+        "cta_label": "Open MP3 Converter",
+        "cta_href": "/#audio-downloader",
+        "input_format": "MP4",
+        "output_format": "MP3 (192 kb/s)",
+        "steps": [
+            "Open the Audio Downloader tool on ANILA Audio and choose the Upload a video tab.",
+            "Select an MP4 video you own or have permission to convert (up to 200 MB).",
+            "Choose MP3 · Compressed as the output format and start the conversion.",
+            "Preview the finished audio directly in your browser, then click Download Audio to save it.",
+        ],
+        "highlights": [
+            ("Why MP3?", "MP3 offers a small, universally compatible audio file that plays on every phone, laptop, car stereo, and podcast app."),
+            ("Encoding details", "ANILA extracts the first readable audio track using FFmpeg and encodes it with libmp3lame at a balanced 192 kb/s bitrate."),
+            ("File handling", "Your original video is deleted as soon as processing finishes. Converted files remain available temporarily for up to 24 hours."),
+        ],
+        "faqs": [
+            ("Is converting MP4 to MP3 free?", "Yes. No account or subscription is required, and files up to 200 MB can be converted directly from the browser."),
+            ("Can I convert YouTube or Instagram MP4 links?", "No. ANILA does not fetch media from YouTube or Instagram. Upload a video file you own or have permission to process."),
+            ("What if my MP4 has no sound?", "Audio extraction requires a readable audio stream. Silent video files cannot be converted to MP3."),
+        ],
+    },
+    "video-to-wav": {
+        "path": "/video-to-wav",
+        "label": "Video to WAV",
+        "title": "Video to WAV Converter Online | ANILA Audio",
+        "heading": "Convert Video to WAV",
+        "eyebrow": "AUDIO EXTRACTOR · 16-BIT PCM WAV",
+        "description": (
+            "Convert authorized MP4, MOV, MKV, or WebM videos into uncompressed 16-bit PCM WAV audio. "
+            "Ideal for video editing and clean post-production."
+        ),
+        "cta_label": "Open WAV Converter",
+        "cta_href": "/#audio-downloader",
+        "input_format": "MP4, MOV, MKV, WebM, AVI",
+        "output_format": "WAV (16-bit PCM)",
+        "steps": [
+            "Open the Audio Downloader section and select the Upload a video tab.",
+            "Choose a supported video file you own or are authorized to convert (up to 200 MB).",
+            "Select WAV · Uncompressed from the output format menu.",
+            "Wait for FFmpeg processing to complete, preview the track, and save your WAV file.",
+        ],
+        "highlights": [
+            ("Why WAV?", "WAV stores uncompressed 16-bit PCM audio without adding another round of lossy compression, making it easier to edit in audio or video software."),
+            ("File size note", "Uncompressed WAV files are much larger than MP3 files. Make sure you have enough storage space before saving long recordings."),
+            ("Quality expectation", "Converting a compressed source to WAV preserves its existing audio accurately, though it cannot restore detail lost earlier."),
+        ],
+        "faqs": [
+            ("Should I pick WAV or MP3?", "Pick WAV when you plan to edit the audio in a DAW or video editor. Pick MP3 for smaller files that are easy to share and listen to."),
+            ("Which video formats work for WAV extraction?", "You can upload 3GP, AVI, M4V, MKV, MOV, MP4, MPEG, MPG, OGV, TS, WebM, and WMV files up to 200 MB."),
+        ],
+    },
+    "mkv-to-mp4": {
+        "path": "/mkv-to-mp4",
+        "label": "MKV to MP4",
+        "title": "MKV to MP4 Converter Online | ANILA Audio",
+        "heading": "Convert MKV to MP4",
+        "eyebrow": "VIDEO CONVERTER · H.264 + AAC",
+        "description": (
+            "Convert authorized MKV videos to widely compatible H.264 MP4 files with AAC audio online. "
+            "Fast playback on phones, browsers, and editing apps."
+        ),
+        "cta_label": "Open Video Converter",
+        "cta_href": "/#video-converter",
+        "input_format": "MKV",
+        "output_format": "MP4 (H.264 + AAC)",
+        "steps": [
+            "Go to the Video Converter section on ANILA Audio.",
+            "Drop or select your authorized MKV video file (up to 200 MB).",
+            "Keep MP4 · H.264 selected as the output format and click Convert Video.",
+            "Track real-time progress and download your ready-to-share MP4 file.",
+        ],
+        "highlights": [
+            ("Better compatibility", "MKV is flexible for archiving, but many phones, messaging apps, and editors prefer MP4. H.264 + AAC works almost everywhere."),
+            ("Streaming-ready output", "ANILA writes MP4 files with faststart metadata enabled so playback starts quickly when uploaded or streamed."),
+            ("Privacy & limits", "Source files are removed after processing finishes. Outputs are temporary and eligible for cleanup after 24 hours."),
+        ],
+        "faqs": [
+            ("Does MKV to MP4 preserve audio?", "Yes, when your MKV file includes a readable audio stream, it is converted to AAC at 128 kb/s inside the MP4."),
+            ("What is the maximum file size?", "You can upload MKV files up to 200 MB with a 20-minute FFmpeg processing limit."),
+        ],
+    },
+    "mov-to-mp4": {
+        "path": "/mov-to-mp4",
+        "label": "MOV to MP4",
+        "title": "MOV to MP4 Converter Online | ANILA Audio",
+        "heading": "Convert MOV to MP4",
+        "eyebrow": "VIDEO CONVERTER · H.264 + AAC",
+        "description": (
+            "Convert QuickTime MOV videos you own into universal H.264 MP4 files online. "
+            "No signup required, faststart playback, and automatic cleanup."
+        ),
+        "cta_label": "Open Video Converter",
+        "cta_href": "/#video-converter",
+        "input_format": "MOV",
+        "output_format": "MP4 (H.264 + AAC)",
+        "steps": [
+            "Open the Video Converter tool on ANILA Audio.",
+            "Upload your authorized MOV video file (up to 200 MB).",
+            "Select MP4 · H.264 as the output container and click Convert Video.",
+            "Download the converted MP4 once processing reaches 100%.",
+        ],
+        "highlights": [
+            ("Easier sharing", "MOV files from cameras and phones can be large and less compatible with Windows or web apps. Converting to MP4 simplifies sharing and uploads."),
+            ("Clean encoding", "Videos are converted to standard yuv420p H.264 video with faststart enabled for reliable playback across devices."),
+            ("No watermark", "ANILA never stamps watermarks onto your converted videos."),
+        ],
+        "faqs": [
+            ("Can I convert silent MOV clips?", "Yes. Video conversion requires a video stream; an audio track is optional."),
+            ("Are my videos stored permanently?", "No. Source uploads are deleted when conversion ends, and output files expire automatically."),
+        ],
+    },
+    "webm-to-mp4": {
+        "path": "/webm-to-mp4",
+        "label": "WebM to MP4",
+        "title": "WebM to MP4 Converter Online | ANILA Audio",
+        "heading": "Convert WebM to MP4",
+        "eyebrow": "VIDEO CONVERTER · H.264 + AAC",
+        "description": (
+            "Convert WebM clips into standard H.264 MP4 videos online for smooth editing and sharing "
+            "on mobile devices and social platforms."
+        ),
+        "cta_label": "Open Video Converter",
+        "cta_href": "/#video-converter",
+        "input_format": "WebM",
+        "output_format": "MP4 (H.264 + AAC)",
+        "steps": [
+            "Scroll to the Video Converter tool on ANILA Audio.",
+            "Select an authorized WebM recording or clip (up to 200 MB).",
+            "Choose MP4 · H.264 as your target format and click Convert Video.",
+            "Save the resulting MP4 file when the conversion finishes.",
+        ],
+        "highlights": [
+            ("Great for screen recordings", "Many browser-based recorders save clips as WebM. Converting to MP4 makes them ready for editors, WhatsApp, and mobile players."),
+            ("Standard codecs", "Output uses H.264 (yuv420p) video and AAC audio so playback stays smooth on both desktop and mobile."),
+            ("Simple workflow", "No software installs, no account signup, and clear progress reporting throughout processing."),
+        ],
+        "faqs": [
+            ("Why won't my WebM open in my video editor?", "Some older editors and mobile apps do not fully support WebM containers or VP8/VP9 streams. Converting to H.264 MP4 solves that."),
+            ("Is there a file size limit?", "Each uploaded WebM file can be up to 200 MB."),
+        ],
+    },
+    "avi-to-mp4": {
+        "path": "/avi-to-mp4",
+        "label": "AVI to MP4",
+        "title": "AVI to MP4 Converter Online | ANILA Audio",
+        "heading": "Convert AVI to MP4",
+        "eyebrow": "VIDEO CONVERTER · H.264 + AAC",
+        "description": (
+            "Modernize older authorized AVI videos by converting them to compact H.264 MP4 files online. "
+            "Play smoothly on phones, TVs, and modern browsers."
+        ),
+        "cta_label": "Open Video Converter",
+        "cta_href": "/#video-converter",
+        "input_format": "AVI",
+        "output_format": "MP4 (H.264 + AAC)",
+        "steps": [
+            "Open the Video Converter on ANILA Audio.",
+            "Upload your authorized AVI video file (up to 200 MB).",
+            "Select MP4 · H.264 and click Convert Video.",
+            "Download your newly encoded MP4 file once conversion completes.",
+        ],
+        "highlights": [
+            ("Smaller, modern format", "Legacy AVI files are often bulky and unsupported in web browsers. H.264 MP4 reduces clutter while preserving broad compatibility."),
+            ("Browser & phone ready", "The converted MP4 uses yuv420p H.264 with faststart metadata and AAC audio when present."),
+            ("Temporary storage", "Original AVI files are deleted immediately after conversion ends, and outputs are temporary."),
+        ],
+        "faqs": [
+            ("Will all AVI files convert successfully?", "Most standard AVI files with readable video codecs convert cleanly. Heavily damaged or proprietary-codec files may fail."),
+            ("Can I extract just the audio from an AVI?", "Yes. Use the Audio Downloader section on the homepage and choose MP3 or WAV."),
+        ],
+    },
+}
+
+
+def _safe_support_url() -> str:
+    raw = os.environ.get("SUPPORT_URL", "").strip()
+    if not raw:
+        return ""
+    parsed = urlsplit(raw)
+    if parsed.scheme.lower() in {"https", "http"} and parsed.netloc:
+        return raw
+    return ""
+
+
+def _contact_email() -> str:
+    raw = os.environ.get("CONTACT_EMAIL", "").strip()
+    if raw and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", raw):
+        return raw
+    return ""
+
+
 @app.after_request
 def add_security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -140,10 +346,19 @@ def add_security_headers(response):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; "
-        "style-src 'self'; script-src 'self' https://www.googletagmanager.com; "
-        "connect-src 'self' https://www.google-analytics.com https://analytics.google.com "
-        "https://stats.g.doubleclick.net; "
+        "default-src 'self'; "
+        "img-src 'self' data: https:; "
+        "media-src 'self' blob:; "
+        "style-src 'self' 'unsafe-inline'; "
+        "script-src 'self' https://www.googletagmanager.com https://pagead2.googlesyndication.com "
+        "https://partner.googleadservices.com https://tpc.googlesyndication.com "
+        "https://ep2.adtrafficquality.google https://www.google.com; "
+        "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com "
+        "https://analytics.google.com https://stats.g.doubleclick.net "
+        "https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net "
+        "https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; "
+        "frame-src 'self' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com "
+        "https://www.google.com https://ep2.adtrafficquality.google; "
         "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     )
     return response
@@ -155,6 +370,11 @@ def add_seo_template_context():
     return {
         "canonical_url": f"{base_url}{request.path}",
         "site_base_url": base_url,
+        "contact_email": _contact_email(),
+        "support_url": _safe_support_url(),
+        "instagram_handle": INSTAGRAM_HANDLE,
+        "instagram_url": INSTAGRAM_URL,
+        "seo_tool_pages": list(SEO_TOOL_PAGES.values()),
     }
 
 
@@ -331,25 +551,35 @@ def about():
 
 @app.get("/contact")
 def contact():
+    email = _contact_email()
+    direct_channel = (
+        f"You can reach the ANILA Audio team directly by email at {email} or via our public "
+        f"Instagram profile {INSTAGRAM_HANDLE}."
+        if email
+        else (
+            f"You can reach ANILA Audio through the official public Instagram profile "
+            f"{INSTAGRAM_HANDLE} for general questions, feedback, and technical bug reports."
+        )
+    )
     return render_template(
         "page.html",
         title="Contact ANILA Audio Downloader",
         description=(
-            "Find ANILA Audio's currently published contact option and practical guidance "
-            "for reporting a technical problem."
+            "Contact ANILA Audio for technical help, feedback, privacy questions, "
+            "or copyright notices regarding our audio and video conversion tools."
         ),
         content=[
             (
-                "Current contact option",
-                "There is no contact form, published email address, or guaranteed support response for this deployment. The site currently links to the public Instagram profile @zishan_110; use that existing profile if you wish, but its owner may not accept or answer support requests.",
-            ),
-            (
-                "For the site operator",
-                "Before offering this service as a supported product, publish a monitored contact method here and confirm that it can receive technical, privacy, and copyright-related notices. No business address, response time, or support commitment is stated because none is configured in this project.",
+                "How to reach us",
+                direct_channel,
             ),
             (
                 "Reporting a technical issue",
-                "Include the page or feature, browser and operating system, selected input and output formats, approximate file size, and the exact error message. Do not send media files, passwords, private links, or other sensitive information unless the operator has explicitly provided a secure channel.",
+                "To help us diagnose conversion problems quickly, include the page or tool used, your browser and operating system, the input and output formats, approximate file size, and the exact error message shown on screen.",
+            ),
+            (
+                "Privacy and copyright inquiries",
+                "Please avoid sending confidential media files, passwords, or private account links. For questions about data handling, temporary storage, or rights concerns, review the Privacy Policy and Copyright Policy alongside your message.",
             ),
         ],
     )
@@ -361,29 +591,29 @@ def privacy():
         "page.html",
         title="Privacy Policy | ANILA Audio",
         description=(
-            "Learn how ANILA Audio processes uploaded media and URLs, retains generated files, "
-            "uses browser storage, and configures Google Analytics."
+            "Learn how ANILA Audio processes uploaded media and URLs, retains temporary files, "
+            "uses browser storage, Google Analytics 4, and Google AdSense."
         ),
         content=[
             (
                 "Uploaded files and converted output",
-                "When you upload a video, the file is sent to the Flask server for processing with FFmpeg. The server accepts files up to 200 MB and removes the source upload when the conversion job finishes, including failed conversion attempts. The generated output is stored temporarily in the application's converted-files directory and is eligible for cleanup after 24 hours. Cleanup runs on incoming requests, so deletion is best-effort rather than a guaranteed timed erasure. Render Free restarts may discard temporary files sooner.",
+                "When you upload a video, the file is sent to the server for processing with FFmpeg. Uploads are limited to 200 MB, and the source file is removed when the conversion job finishes or fails. Generated output files are stored temporarily and become eligible for automatic cleanup after 24 hours; hosting restarts may remove temporary files sooner.",
             ),
             (
                 "Pasted URLs",
-                "The URL-check action sends the submitted URL to this server for syntax checks and platform classification; it does not fetch media or metadata. YouTube, Instagram, and general website URLs are not downloaded. If you confirm that you have permission, a direct public media URL with a supported video-file extension may be fetched by this server over HTTP or HTTPS, subject to public-host validation, the 200 MB limit, and a five-minute download limit. The source is then processed and removed like an upload.",
+                "The URL-check action sends the submitted URL to the server for syntax checks and platform classification without fetching media or metadata. YouTube, Instagram, and general website URLs are never downloaded. After you confirm permission, a direct public video URL with a supported extension may be fetched over HTTP or HTTPS subject to public-host validation, the 200 MB limit, and a five-minute transfer limit, then removed after conversion.",
             ),
             (
                 "Browser storage",
-                "Audio conversion history and the selected color theme are saved in this browser's local storage. History contains the output filename, format, size, creation time, and temporary job identifier—not the media bytes. Clearing site storage removes these browser-side entries. Video conversions are not added to that audio history.",
+                "Recent audio conversion history and your chosen light or dark theme are saved locally in your browser's storage. History records the output filename, format, size, creation time, and temporary job identifier—never the media contents. Clearing site data removes these entries immediately.",
             ),
             (
-                "Analytics, advertising, and hosting",
-                "The page loads a Google Analytics 4 tag configured with measurement ID G-048VQV6G7X. Google may receive usage and technical data according to the tag configuration, the account settings, and Google's applicable terms and privacy disclosures. The HTML also contains the AdSense publisher-verification meta tag for ca-pub-4473151747640960; this project does not load an AdSense ad-serving script or define ad units. The hosting provider may process request and operational logs. The site operator should review actual account settings, consent requirements, and provider terms and update this notice when configuration changes.",
+                "Analytics and Google AdSense advertising",
+                "This site uses Google Analytics 4 (measurement ID G-048VQV6G7X) to understand overall site usage and improve tool reliability. It also loads Google AdSense (publisher ID ca-pub-4473151747640960) to display advertisements that help keep the converter free to use. Third-party vendors, including Google, may use cookies to serve ads based on a visitor's prior visits to this or other websites. You can manage or opt out of personalized advertising through Google's Ad Settings at https://adssettings.google.com/.",
             ),
             (
-                "No account or third-party media API",
-                "This application has no user account system and does not send submitted media to a paid conversion API. The server itself receives uploaded files and authorized direct-media URLs for the conversion work described above. Do not submit confidential content to a service unless you trust its operator and hosting environment.",
+                "Hosting logs and data safety",
+                "Our hosting provider may process standard request and operational logs such as IP addresses, browser type, and timestamps for security and uptime. ANILA has no user account system and does not send your uploaded files to paid third-party conversion APIs. Do not upload sensitive or confidential media.",
             ),
         ],
     )
@@ -413,11 +643,11 @@ def terms():
             ),
             (
                 "Your files and service risks",
-                "You remain responsible for keeping your own copies of source material and downloaded results. Do not upload confidential or sensitive media to a server you do not control. Conversion can fail because of file damage, unsupported codecs, resource limits, or hosting interruptions; availability and retention are not guaranteed.",
+                "You remain responsible for keeping your own copies of source material and downloaded results. Do not upload confidential or sensitive media. Conversion can fail because of file damage, unsupported codecs, resource limits, or hosting interruptions; availability and retention are not guaranteed.",
             ),
             (
-                "Changes and contact",
-                "The site operator may change limits, features, or availability. No paid service, service-level commitment, or guaranteed support response is offered by this project. See the Contact page for the contact option currently published by the deployment.",
+                "Updates and contact",
+                "We may update these terms, supported formats, or service limits as the site evolves. Continued use of ANILA Audio indicates acceptance of the current terms. Visit the Contact page if you have questions or need to report an issue.",
             ),
         ],
     )
@@ -425,12 +655,18 @@ def terms():
 
 @app.get("/copyright")
 def copyright_policy():
+    email = _contact_email()
+    contact_sentence = (
+        f"Rights holders may send notices to {email} or reach out via {INSTAGRAM_HANDLE} on Instagram."
+        if email
+        else f"Rights holders may send inquiries through the Contact page or via {INSTAGRAM_HANDLE} on Instagram."
+    )
     return render_template(
         "page.html",
         title="Copyright Policy | ANILA Audio",
         description=(
-            "Learn how copyright and platform permissions apply to ANILA Audio, and what "
-            "contact information is currently available for rights concerns."
+            "Learn how copyright and platform permissions apply to ANILA Audio, and how to "
+            "submit rights or DMCA-related concerns."
         ),
         content=[
             (
@@ -439,18 +675,48 @@ def copyright_policy():
             ),
             (
                 "Respect source-platform controls",
-                "Use the platform's official viewing, export, or download features and follow its terms. ANILA does not retrieve media from Instagram or YouTube, access private posts, defeat DRM, or bypass other download restrictions.",
+                "Use each platform's official viewing, export, or download features and follow its terms. ANILA does not retrieve media from Instagram or YouTube, access private posts, defeat DRM, or bypass download restrictions.",
             ),
             (
                 "Temporary copies",
-                "An authorized file is transferred to the server for processing. The original source file is removed when the conversion job ends; generated outputs are temporary and eligible for cleanup after 24 hours. These processing details do not expand the rights you have in the source work.",
+                "An authorized file is transferred to the server solely for conversion. The original source file is removed when the conversion job ends, and generated outputs are temporary and eligible for cleanup after 24 hours. These processing details do not expand the rights you have in the source work.",
             ),
             (
-                "Rights concerns and contact details",
-                "This project does not configure a formal copyright notice procedure or publish a legal email address or business address. The Contact page describes the only public profile currently linked by the site and recommends that the operator publish a monitored rights-contact channel before offering the service publicly. No response time or legal process is promised here.",
+                "DMCA and rights inquiries",
+                f"ANILA respects intellectual property rights. {contact_sentence} Please include the relevant URL or details describing the concern, your contact information, and confirmation of your authority to act on behalf of the rights holder.",
             ),
         ],
     )
+
+
+@app.get("/dmca")
+def dmca_redirect():
+    return redirect(url_for("copyright_policy"), code=301)
+
+
+def _render_seo_tool_page(slug: str):
+    page = SEO_TOOL_PAGES[slug]
+    return render_template(
+        "converter_guide.html",
+        title=page["title"],
+        description=page["description"],
+        tool_page=page,
+    )
+
+
+for _seo_slug in SEO_TOOL_PAGES:
+    app.add_url_rule(
+        f"/{_seo_slug}",
+        endpoint=f"seo_page_{_seo_slug.replace('-', '_')}",
+        view_func=lambda slug=_seo_slug: _render_seo_tool_page(slug),
+        methods=["GET"],
+    )
+
+
+@app.get("/ads.txt")
+def ads_txt():
+    body = f"google.com, {ADSENSE_PUBLISHER_ID}, DIRECT, f08c47fec0942fa0\n"
+    return body, 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
 @app.get("/robots.txt")
@@ -484,7 +750,15 @@ def _canonical_base_url() -> str:
 @app.get("/sitemap.xml")
 def sitemap():
     configured_base = _canonical_base_url()
-    paths = ("/", "/about", "/contact", "/privacy", "/terms", "/copyright")
+    paths = (
+        "/",
+        "/about",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/copyright",
+        *[page["path"] for page in SEO_TOOL_PAGES.values()],
+    )
     locations = "".join(
         f"<url><loc>{escape(configured_base)}{path}</loc></url>" for path in paths
     )
@@ -965,6 +1239,20 @@ def download_converted_file(job_id: str, output_format: str):
 @app.errorhandler(RequestEntityTooLarge)
 def handle_upload_too_large(_error):
     return jsonify(error="The upload exceeds the 200 MB limit."), 413
+
+
+@app.errorhandler(404)
+def handle_not_found(_error):
+    if request.path.startswith("/api/"):
+        return jsonify(error="The requested resource was not found."), 404
+    return (
+        render_template(
+            "error.html",
+            title="Page Not Found | ANILA Audio",
+            description="This page could not be found. Return to ANILA Audio to convert your media files.",
+        ),
+        404,
+    )
 
 
 @app.errorhandler(500)
