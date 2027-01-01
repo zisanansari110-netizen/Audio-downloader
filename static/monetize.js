@@ -174,9 +174,9 @@
       CONFIG.ads.forEach((ad) => insertAd(ad, ad.anchor));
     }
 
-    if (CONFIG.support && CONFIG.support.url && CONFIG.support.url.indexOf("YOURUSERNAME") === -1) {
-      insertSupport();
-    }
+    // Donation card disabled — user has no verified Ko-fi account yet.
+    // To re-enable, set a real support.url above and uncomment:
+    // if (CONFIG.support && CONFIG.support.url && CONFIG.support.url.indexOf("YOURUSERNAME") === -1) { insertSupport(); }
   };
 
   if (document.readyState === "loading") {
