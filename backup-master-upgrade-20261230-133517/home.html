@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block structured_data %}
+  {% set structured_data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": canonical_url ~ "#website",
+        "url": canonical_url,
+        "name": "ANILA Audio",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "WebPage",
+        "@id": canonical_url ~ "#webpage",
+        "url": canonical_url,
+        "name": title,
+        "description": description,
+        "inLanguage": "en",
+        "isPartOf": {"@id": canonical_url ~ "#website"}
+      }
+    ]
+  } %}
+  <script type="application/ld+json">{{ structured_data|tojson }}</script>
+{% endblock %}
+
+{% block content %}
+  <main class="page-shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> ANILA AUDIO WORKSPACE</p>
+        <h1 id="page-title">Your media.<br><span>Your formats.</span></h1>
+        <p class="hero-subtitle">ANILA AUDIO is a practical workspace for turning a video file you own or are authorized to use into a listenable audio track or a compatible video file. Choose MP3 for a smaller, widely supported audio file, WAV for uncompressed PCM audio, or a video container that suits your next step.</p>
+        <div class="hero-points" aria-label="Service highlights">
+          <span><b class="check-mark" aria-hidden="true">+</b> No account required</span>
+          <span><b class="check-mark" aria-hidden="true">+</b> Source removed after processing</span>
+          <span><b class="check-mark" aria-hidden="true">+</b> 200 MB upload limit</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="art-glow"></span><span class="orbit"></span><span class="orbit orbit-two"></span>
+        <img src="/static/brand.svg" alt="">
+        <span class="soundwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="art-caption">CREATE WITH ANILA</span>
+      </div>
+    </section>
+
+    <section class="converter-section" id="audio-downloader" aria-labelledby="audio-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / AUDIO DOWNLOADER</p><h2 id="audio-title">Make an audio file</h2></div>
+        <span class="privacy-chip"><span class="privacy-dot" aria-hidden="true"></span> MP3 or WAV</span>
+      </div>
+      <div class="converter-card audio-card">
+        <div class="converter-tabs" role="tablist" aria-label="Choose an audio source">
+          <button class="source-tab is-active" id="linkTab" type="button" role="tab" aria-selected="true" aria-controls="linkPanel"><span class="tab-icon link-icon" aria-hidden="true">↗</span> Paste a link</button>
+          <button class="source-tab" id="fileTab" type="button" role="tab" aria-selected="false" aria-controls="filePanel"><span class="tab-icon" aria-hidden="true">↑</span> Upload a video</button>
+        </div>
+
+        <div class="source-panel" id="linkPanel" role="tabpanel" aria-labelledby="linkTab">
+          <h3>Paste a video link</h3>
+          <p class="panel-description">YouTube and Instagram links are checked but never downloaded. For those platforms, use their official features, then upload a video you are allowed to process.</p>
+          <label class="field-label" for="sourceUrl">VIDEO URL</label>
+          <div class="url-input-wrap">
+            <span class="url-leading-icon" aria-hidden="true">↗</span>
+            <input class="url-input" id="sourceUrl" type="url" inputmode="url" autocomplete="url" maxlength="2048" placeholder="https://example.com/your-authorized-video.mp4" aria-describedby="linkHelp">
+            <button class="url-clear" id="clearUrl" type="button" aria-label="Clear video URL">×</button>
+          </div>
+          <p class="field-help" id="linkHelp">Only direct public video links are supported for URL conversion. Private, protected, and social-platform media cannot be fetched.</p>
+          <div class="link-format-row">
+            <div><label class="field-label" for="linkOutputFormat">AUDIO FORMAT</label></div>
+            <select class="format-select" id="linkOutputFormat" aria-label="Audio output format">
+              <option value="mp3">MP3</option>
+              <option value="wav">WAV</option>
+            </select>
+          </div>
+          <label class="authorization-check"><input id="authorizationConfirm" type="checkbox"><span>I own this video or have permission to download and convert it.</span></label>
+          <div class="link-actions">
+            <button class="button button-primary" id="checkLinkButton" type="button">Download Audio <span aria-hidden="true">↓</span></button>
+            <button class="button button-secondary" id="pasteButton" type="button">Paste from clipboard</button>
+          </div>
+          <p class="inline-status" id="linkStatus" role="status" aria-live="polite"></p>
+          <div class="link-progress hidden" id="linkProgress" role="status" aria-live="polite">
+            <div class="result-topline"><span id="linkProgressMessage">Checking your link</span><span id="linkProgressLabel">0%</span></div>
+            <progress class="progress-track" id="linkProgressBar" max="100" value="0" aria-label="Audio download progress"></progress>
+          </div>
+          <div class="link-result hidden" id="linkResult" aria-live="polite">
+            <span class="platform-badge" id="platformBadge">LINK</span>
+            <div class="link-result-copy"><strong id="linkResultTitle">Link checked</strong><p id="linkResultMessage"></p></div>
+            <a class="button button-secondary hidden" id="officialLink" href="#" target="_blank" rel="noopener noreferrer">Open official content</a>
+          </div>
+        </div>
+
+        <div class="source-panel hidden" id="filePanel" role="tabpanel" aria-labelledby="fileTab">
+          <h3>Upload your own video</h3>
+          <p class="panel-description">The video is uploaded securely for conversion. The original is deleted after processing; the generated audio expires within 24 hours.</p>
+          <div class="upload-layout">
+            <label class="drop-zone" id="dropZone" for="mediaFile">
+              <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+              <span class="drop-title" id="dropTitle">Drop a video here or <strong>browse files</strong></span>
+              <span class="drop-hint">MP4, MOV, MKV, WebM, AVI · Up to 200 MB</span>
+              <input id="mediaFile" type="file" accept=".3gp,.avi,.m4v,.mkv,.mov,.mp4,.mpeg,.mpg,.ogv,.ts,.webm,.wmv,video/*" aria-label="Choose a video file">
+            </label>
+            <div class="format-box">
+              <label class="format-label" for="outputFormat">OUTPUT FORMAT</label>
+              <select class="format-select" id="outputFormat">
+                <option value="mp3">MP3 · Compressed</option>
+                <option value="wav">WAV · Uncompressed</option>
+              </select>
+              <p>Extract audio from a video you own or are authorized to use.</p>
+              <button class="button button-primary convert-button" id="convertButton" type="button" disabled><span id="convertLabel">Choose a video to begin</span><span aria-hidden="true">↓</span></button>
+            </div>
+          </div>
+          <div class="file-summary hidden" id="fileSummary">
+            <span class="file-symbol" aria-hidden="true">▣</span><span class="file-info"><strong id="fileName"></strong><small id="fileSize"></small></span>
+            <button class="icon-button" id="clearFile" type="button" aria-label="Remove selected video">×</button>
+          </div>
+          <p class="inline-status" id="uploadStatus" role="status" aria-live="polite"></p>
+          <div class="conversion-result hidden" id="conversionResult" aria-live="polite">
+            <div class="result-topline"><span id="resultState">Preparing conversion</span><span id="progressLabel">0%</span></div>
+            <progress class="progress-track" id="conversionProgress" max="100" value="0" aria-label="Audio conversion progress"></progress>
+            <p class="result-message" id="conversionMessage">Your audio conversion will appear here.</p>
+            <div class="audio-output hidden" id="audioOutput">
+              <audio id="audioPreview" controls preload="metadata">Your browser does not support audio playback.</audio>
+              <button class="button button-primary download-button" id="downloadButton" type="button" disabled>Download Audio <span aria-hidden="true">↓</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="history-section" aria-labelledby="historyTitle">
+      <div class="history-heading"><div><p class="eyebrow">YOUR RECENT FILES</p><h2 id="historyTitle">Conversion history</h2></div><button class="text-button" id="clearHistory" type="button">Clear history</button></div>
+      <div class="history-empty" id="historyEmpty"><span aria-hidden="true">◷</span><p>Your completed audio conversions will appear here in this browser.</p></div>
+      <ul class="history-list" id="historyList" aria-label="Recent audio conversions"></ul>
+      <p class="history-note">History is saved locally in this browser. Generated files are temporary and may expire after 24 hours.</p>
+    </section>
+
+    <section class="converter-section video-section" id="video-converter" aria-labelledby="video-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 / VIDEO CONVERTER</p><h2 id="video-title">Convert a video file</h2></div>
+        <span class="privacy-chip"><span class="privacy-dot" aria-hidden="true"></span> MP4, MOV, MKV, WebM</span>
+      </div>
+      <div class="converter-card">
+        <p class="panel-description video-description">Upload a video you own, choose the output container, and download the converted file when processing finishes.</p>
+        <div class="upload-layout video-upload-layout">
+          <label class="drop-zone" id="videoDropZone" for="videoFile">
+            <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+            <span class="drop-title" id="videoDropTitle">Drop a video here or <strong>browse files</strong></span>
+            <span class="drop-hint">MP4, MOV, MKV, WebM, AVI · Up to 200 MB</span>
+            <input id="videoFile" type="file" accept=".3gp,.avi,.m4v,.mkv,.mov,.mp4,.mpeg,.mpg,.ogv,.ts,.webm,.wmv,video/*" aria-label="Choose a video to convert">
+          </label>
+          <div class="format-box">
+            <label class="format-label" for="videoOutputFormat">OUTPUT VIDEO FORMAT</label>
+            <select class="format-select" id="videoOutputFormat">
+              <option value="mp4">MP4 · H.264</option>
+              <option value="mov">MOV · H.264</option>
+              <option value="mkv">MKV · H.264</option>
+              <option value="webm">WebM · VP8</option>
+            </select>
+            <p>Compatible output depends on the codecs inside your source video.</p>
+            <button class="button button-primary convert-button" id="videoConvertButton" type="button" disabled>Convert Video <span aria-hidden="true">↻</span></button>
+          </div>
+        </div>
+        <div class="file-summary hidden" id="videoFileSummary">
+          <span class="file-symbol" aria-hidden="true">▣</span><span class="file-info"><strong id="videoFileName"></strong><small id="videoFileSize"></small></span>
+          <button class="icon-button" id="clearVideoFile" type="button" aria-label="Remove selected video">×</button>
+        </div>
+        <p class="inline-status" id="videoStatus" role="status" aria-live="polite"></p>
+        <div class="conversion-result hidden" id="videoProgressPanel" aria-live="polite">
+          <div class="result-topline"><span id="videoProgressMessage">Preparing conversion</span><span id="videoProgressLabel">0%</span></div>
+          <progress class="progress-track" id="videoProgress" max="100" value="0" aria-label="Video conversion progress"></progress>
+          <p class="result-message" id="videoConversionMessage">Your converted video will appear here.</p>
+          <a class="button button-primary video-download-button hidden" id="videoDownloadButton" href="#">Download Converted Video <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide-section" id="conversion-guides" aria-labelledby="guides-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">CONVERSION GUIDES</p><h2 id="guides-title">Choose a format with confidence</h2></div>
+      </div>
+      <div class="guide-intro">
+        <p>Video files commonly contain separate picture and sound streams. Audio extraction copies the audio stream into a new audio file and leaves the picture behind; video conversion re-encodes the picture (and, when present, the sound) into a different container and codec. ANILA uses FFmpeg on the Flask server to process an uploaded file, then makes the result available for a temporary download.</p>
+        <p>Start with the <a href="#audio-downloader">audio converter</a> when you need a soundtrack, or use the <a href="#video-converter">video converter</a> to change a video's container. Read the <a href="/about">About page</a> for the service limits, and see the <a href="/privacy">Privacy Policy</a> for file handling and analytics details.</p>
+      </div>
+
+      <div class="guide-grid">
+        <article class="guide-card" id="guide-mp3">
+          <h3>How to convert an authorized MP4 to MP3</h3>
+          <ol>
+            <li>Open <a href="#audio-downloader">Make an audio file</a> and choose the upload tab.</li>
+            <li>Select an MP4 video that you own or are permitted to process. Uploads may be up to 200 MB.</li>
+            <li>Choose <strong>MP3</strong>, then start the conversion. The page reports upload and conversion progress.</li>
+            <li>When conversion finishes, preview the audio if you like, then use the download button to save it.</li>
+          </ol>
+          <p>The server encodes the first readable audio track as MP3 at 192 kb/s. MP3 is lossy: it reduces file size by discarding audio information, and converting a low-quality source cannot restore detail that is already missing. Some MP4 files contain no audio track or use codecs FFmpeg cannot read; those files cannot produce an MP3 here.</p>
+        </article>
+
+        <article class="guide-card" id="guide-wav">
+          <h3>How to convert a video into WAV</h3>
+          <p>Follow the same upload steps, but select <strong>WAV · Uncompressed</strong> before starting. ANILA writes 16-bit PCM audio into a WAV container. WAV avoids the additional lossy compression used by MP3, which can be useful for editing or for software that expects PCM audio.</p>
+          <p>Uncompressed audio usually takes substantially more storage than MP3, and WAV cannot improve the quality of a compressed or noisy source. Keep enough free space for the result. The actual file size depends on the source audio's duration, sample rate, and channel layout.</p>
+        </article>
+
+        <article class="guide-card guide-table-card" id="mp3-vs-wav">
+          <h3>MP3 and WAV compared</h3>
+          <div class="comparison-table-wrap" role="region" aria-label="MP3 and WAV comparison table" tabindex="0">
+            <table class="comparison-table">
+              <caption>Practical differences between the audio formats produced by ANILA</caption>
+              <thead><tr><th scope="col">Consideration</th><th scope="col">MP3</th><th scope="col">WAV</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Encoding here</th><td>Lossy, 192 kb/s</td><td>Uncompressed 16-bit PCM</td></tr>
+                <tr><th scope="row">Typical file size</th><td>Smaller; convenient to store and share</td><td>Larger; depends on duration and source audio</td></tr>
+                <tr><th scope="row">Useful for</th><td>Listening, portable devices, and everyday sharing</td><td>Editing workflows that accept PCM audio</td></tr>
+                <tr><th scope="row">Quality note</th><td>Some audio information is discarded during encoding</td><td>No extra lossy encoding, but source quality is unchanged</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Choose the format for how you will use the result. Saving a WAV copy of an already compressed source does not make that source lossless.</p>
+        </article>
+
+        <article class="guide-card" id="supported-formats">
+          <h3>Supported video inputs and outputs</h3>
+          <p>The upload endpoint accepts video files with these extensions: 3GP, AVI, M4V, MKV, MOV, MP4, MPEG, MPG, OGV, TS, WebM, and WMV. The file must contain a readable video stream. Audio extraction additionally needs a readable audio stream.</p>
+          <p>Video conversion can produce MP4, MOV, MKV, or WebM. MP4, MOV, and MKV use H.264 video with AAC audio when an audio stream is available; WebM uses VP8 video with Vorbis audio. The actual result depends on whether the source streams and codecs can be decoded. A supported filename extension alone does not guarantee that a damaged or unusual file can be converted.</p>
+          <p>For format-specific output choices, visit the <a href="#audio-downloader">MP3/WAV controls</a> or the <a href="#video-converter">video conversion controls</a>. Each upload or direct media file is limited to 200 MB.</p>
+        </article>
+
+        <article class="guide-card" id="copyright-safe-use">
+          <h3>Use media you have permission to process</h3>
+          <p>Only convert videos you created, material whose license permits the intended use, or files you otherwise have permission to download and process. Being able to view a public URL does not by itself grant permission to make a copy or derivative file.</p>
+          <p>ANILA recognizes YouTube and Instagram links but does not fetch their media. Use each platform's official features and respect its terms, privacy settings, login requirements, DRM, and download controls. Do not submit private, protected, or confidential material. Read the <a href="/terms">Terms of Service</a> and <a href="/copyright">Copyright Policy</a> before using the converter.</p>
+        </article>
+
+        <article class="guide-card" id="file-privacy">
+          <h3>What happens to your files</h3>
+          <p>Uploads are sent to the Flask server for conversion; processing is not performed solely in your browser. The original source file is removed when the conversion attempt finishes, including a failed attempt. A generated output is kept temporarily and becomes eligible for cleanup after 24 hours. Cleanup runs when the server receives requests, so deletion is best-effort, not a guaranteed timed erasure. Render Free restarts can remove temporary files sooner.</p>
+          <p>Audio history is stored in your browser and records output details, not the media itself. The site also loads Google Analytics 4. For more detail about browser storage, analytics, URL checks, and server-side processing, read the <a href="/privacy">Privacy Policy</a>.</p>
+        </article>
+      </div>
+      <p class="guide-related">More information: <a href="/about">About ANILA</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a>.</p>
+    </section>
+
+    <section class="how-section" id="how-it-works" aria-labelledby="howTitle">
+      <div class="section-heading"><div><p class="eyebrow">HOW IT WORKS</p><h2 id="howTitle">A simple, responsible workflow</h2></div><p class="section-aside">No accounts. Clear limits. Real files.</p></div>
+      <div class="steps-grid">
+        <article class="step-card"><span class="step-number">STEP 01</span><span class="step-icon" aria-hidden="true">↥</span><h3>Choose your source</h3><p>Paste an authorized direct-media link or upload a video file you own or have permission to process.</p></article>
+        <article class="step-card"><span class="step-number">STEP 02</span><span class="step-icon waveform-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><h3>Pick a format</h3><p>Extract MP3 or WAV audio, or choose MP4, MOV, MKV, or WebM video output.</p></article>
+        <article class="step-card"><span class="step-number">STEP 03</span><span class="step-icon" aria-hidden="true">↓</span><h3>Download the result</h3><p>Watch the real conversion progress, preview audio, or save the completed file.</p></article>
+      </div>
+    </section>
+
+    <section class="faq-section" id="faq" aria-labelledby="faqTitle">
+      <div class="section-heading"><div><p class="eyebrow">GOOD TO KNOW</p><h2 id="faqTitle">Frequently asked questions</h2></div></div>
+      <div class="faq-grid">
+        <details><summary>Can ANILA download videos from YouTube or Instagram?</summary><p>No. The URL checker can recognize YouTube and Instagram links and provide an official link, but it does not retrieve their media or metadata. It does not bypass DRM, login requirements, private-content restrictions, or platform protections. Use the platform's official features.</p></details>
+        <details><summary>How do I extract MP3 audio from my MP4?</summary><p>Choose the upload tab in <a href="#audio-downloader">Make an audio file</a>, select your authorized MP4, choose MP3, and start the conversion. Wait for processing to finish, then preview or download the result. The MP3 output is encoded at 192 kb/s; the source needs a readable audio track.</p></details>
+        <details><summary>When should I choose WAV instead of MP3?</summary><p>Choose WAV when your editing workflow needs uncompressed 16-bit PCM. WAV files are generally larger. MP3 is lossy and smaller for everyday listening and sharing. Neither format can improve audio that is already missing or degraded in the source. See the <a href="#mp3-vs-wav">format comparison</a>.</p></details>
+        <details><summary>Which video formats can I upload and create?</summary><p>Inputs may use 3GP, AVI, M4V, MKV, MOV, MP4, MPEG, MPG, OGV, TS, WebM, or WMV extensions, up to 200 MB. Outputs are MP3/WAV audio or MP4/MOV/MKV/WebM video. Codec support depends on the source file; see <a href="#supported-formats">supported formats and codecs</a>.</p></details>
+        <details><summary>Can I convert a video with no audio track?</summary><p>Audio output requires a readable audio stream, so a silent video cannot be converted to MP3 or WAV by this tool. Video conversion requires a video stream; its audio stream is optional.</p></details>
+        <details><summary>Can I convert a direct media URL?</summary><p>Only a public direct video-file URL with a supported extension can be considered. You must confirm that you have permission to download and process it. The server validates public hosts, limits downloads to 200 MB and five minutes, and does not fetch general website pages or social-platform streams.</p></details>
+        <details><summary>When are uploaded and converted files removed?</summary><p>The uploaded source is removed when its conversion job finishes or fails. Generated output is eligible for cleanup after 24 hours; cleanup runs on incoming requests, so removal is best-effort. A Render Free restart may discard files sooner. Do not rely on ANILA as permanent storage; see the <a href="/privacy">Privacy Policy</a>.</p></details>
+        <details><summary>Is conversion private and local to my browser?</summary><p>No. Uploaded video is sent to the Flask server for processing with FFmpeg. The browser stores audio conversion history and the selected theme locally, and the site loads Google Analytics 4. Read the <a href="/privacy">Privacy Policy</a> before uploading sensitive media; do not use a server you do not trust.</p></details>
+        <details><summary>Why did a conversion fail?</summary><p>A file can fail if it is damaged, exceeds the size limit, lacks a required stream, uses an unsupported codec, or exceeds processing resources or time limits. Try a shorter supported video encoded with commonly supported codecs. If the problem continues, the <a href="/contact">Contact page</a> explains the available contact option and what technical details are useful to report.</p></details>
+      </div>
+    </section>
+  </main>
+{% endblock %}

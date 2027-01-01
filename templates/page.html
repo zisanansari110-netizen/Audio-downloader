@@ -6,7 +6,7 @@
       <h1>{{ title }}</h1>
       <p class="policy-intro">{{ description }}</p>
       {% if request.path == "/contact" %}
-      <p class="contact-profile">Existing public profile: <a href="https://www.instagram.com/_zishan_110/" target="_blank" rel="noopener noreferrer">@zishan_110 on Instagram</a>. A response is not guaranteed.</p>
+      <p class="contact-profile">{% if contact_email %}Email: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> · {% endif %}Official Instagram: <a href="https://www.instagram.com/_zishan_110/" target="_blank" rel="noopener noreferrer">@zishan_110 on Instagram</a></p>
       {% endif %}
       <div class="policy-card">
         {% for heading, paragraph in content %}

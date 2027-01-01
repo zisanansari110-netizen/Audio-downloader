@@ -1,0 +1,22 @@
+{
+  "name": "ANILA Audio Converter",
+  "short_name": "ANILA Audio",
+  "description": "Free MP3, WAV, and Video Converter for authorized media.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "/static/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

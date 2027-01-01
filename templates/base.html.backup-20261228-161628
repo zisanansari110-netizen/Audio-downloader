@@ -1,0 +1,53 @@
+﻿<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="{{ description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ANILA Audio">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ site_base_url }}/static/brand.svg">
+  <meta property="og:image:type" content="image/svg+xml">
+  <meta property="og:image:alt" content="ANILA Audio logo">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ title }}">
+  <meta name="twitter:description" content="{{ description }}">
+  <meta name="twitter:image" content="{{ site_base_url }}/static/brand.svg">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <title>{{ title }}</title>
+  {% block meta %}{% endblock %}
+  {% block structured_data %}{% endblock %}
+  <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/script.js" defer></script>
+<meta name="google-adsense-account" content="ca-pub-4473151747640960">
+<!-- Google Analytics 4 -->
+<script src="/static/analytics.js"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-048VQV6G7X"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="ANILA Audio Downloader home"><img src="/static/brand.svg" alt="" width="44" height="44"><span>ANILA <span class="brand-light">AUDIO</span></span></a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation"><span></span><span></span><span></span></button>
+      <nav class="primary-nav" id="primaryNav" aria-label="Main navigation"><a href="/#audio-downloader">Audio downloader</a><a href="/#video-converter">Video converter</a><a href="/#how-it-works">How it works</a><a href="/#faq">FAQ</a><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme"><span aria-hidden="true">O</span><span class="theme-label">Light mode</span></button></nav>
+    </header>
+    {% block content %}{% endblock %}
+    <footer class="site-footer">
+      <div class="footer-main">
+        <a class="brand footer-brand" href="/" aria-label="ANILA Audio Downloader home"><img src="/static/brand.svg" alt="" width="36" height="36"><span>ANILA <span class="brand-light">AUDIO</span></span></a>
+        <p>Audio and video tools for media you are authorized to use.</p>
+        <nav class="footer-links" aria-label="Policies and information"><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/copyright">Copyright</a><a class="instagram-link" href="https://www.instagram.com/_zishan_110/" target="_blank" rel="noopener noreferrer" aria-label="Open Instagram profile @zishan_110"><img class="instagram-avatar" src="/static/instagram-profile.jpg" alt="" width="28" height="28"><span>@zishan_110</span></a></nav>
+      </div>
+      <div class="footer-bottom"><span>Copyright <span id="year"></span> ANILA Audio Downloader</span><span>Respect copyright and platform restrictions.</span></div>
+    </footer>
+  </div>
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
+
+

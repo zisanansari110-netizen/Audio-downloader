@@ -12,18 +12,23 @@
   <meta property="og:title" content="{{ title }}">
   <meta property="og:description" content="{{ description }}">
   <meta property="og:url" content="{{ canonical_url }}">
-  <meta property="og:image" content="{{ site_base_url }}/static/brand.svg">
-  <meta property="og:image:type" content="image/svg+xml">
-  <meta property="og:image:alt" content="ANILA Audio logo">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="{{ site_base_url }}/static/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ANILA Audio - Free MP3, WAV and Video Converter">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ title }}">
   <meta name="twitter:description" content="{{ description }}">
-  <meta name="twitter:image" content="{{ site_base_url }}/static/brand.svg">
+  <meta name="twitter:image" content="{{ site_base_url }}/static/og-image.png">
+  {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
   <link rel="canonical" href="{{ canonical_url }}">
   <title>{{ title }}</title>
   {% block meta %}{% endblock %}
   {% block structured_data %}{% endblock %}
   <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
+  <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="stylesheet" href="/static/style.css">
   <script nonce="{{ csp_nonce }}" src="/static/script.js" defer></script>
   <script nonce="{{ csp_nonce }}" src="/static/monetize.js" defer></script>
@@ -37,7 +42,7 @@
     <header class="site-header">
       <a class="brand" href="/" aria-label="ANILA Audio Downloader home"><img src="/static/brand.svg" alt="" width="44" height="44"><span>ANILA <span class="brand-light">AUDIO</span></span></a>
       <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation"><span></span><span></span><span></span></button>
-      <nav class="primary-nav" id="primaryNav" aria-label="Main navigation"><a href="/#audio-downloader">Audio downloader</a><a href="/#video-converter">Video converter</a><a href="/#how-it-works">How it works</a><a href="/#faq">FAQ</a><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme"><span aria-hidden="true">O</span><span class="theme-label">Light mode</span></button></nav>
+      <nav class="primary-nav" id="primaryNav" aria-label="Main navigation"><a href="/#audio-downloader">Audio downloader</a><a href="/#video-converter">Video converter</a><a href="/#how-it-works">How it works</a><a href="/#faq">FAQ</a><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme"><span aria-hidden="true">◐</span><span class="theme-label">Light mode</span></button></nav>
     </header>
     {% block content %}{% endblock %}
     <footer class="site-footer">
