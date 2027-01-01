@@ -474,6 +474,12 @@ def robots():
     return body, 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
+@app.get("/ads.txt")
+def ads_txt():
+    body = "google.com, pub-4473151747640960, DIRECT, f08c47fec0942fa0\n"
+    return body, 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
 def _canonical_base_url() -> str:
     default_base_url = "https://audio-downloader-free.onrender.com"
     base_url = os.environ.get("PUBLIC_BASE_URL", default_base_url).strip().rstrip("/") or default_base_url
