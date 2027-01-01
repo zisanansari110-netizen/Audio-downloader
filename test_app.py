@@ -295,6 +295,26 @@ class AnilaAppTests(unittest.TestCase):
         self.assertEqual(brand_image.mimetype, "image/svg+xml")
         brand_image.close()
 
+        og_image = self.client.get("/static/og-image.png")
+        self.assertEqual(og_image.status_code, 200)
+        self.assertEqual(og_image.mimetype, "image/png")
+        og_image.close()
+
+        apple_icon = self.client.get("/static/apple-touch-icon.png")
+        self.assertEqual(apple_icon.status_code, 200)
+        self.assertEqual(apple_icon.mimetype, "image/png")
+        apple_icon.close()
+
+        manifest = self.client.get("/static/manifest.webmanifest")
+        self.assertEqual(manifest.status_code, 200)
+        manifest_data = json.loads(manifest.get_data(as_text=True))
+        self.assertEqual(manifest_data["name"], "ANILA Audio Converter")
+        manifest.close()
+
+        with patch.dict(os.environ, {"GOOGLE_SITE_VERIFICATION": "verify-token-123"}):
+            verified_home = self.client.get("/").get_data(as_text=True)
+        self.assertIn('name="google-site-verification" content="verify-token-123"', verified_home)
+
         home_page = self.client.get("/").get_data(as_text=True)
         schema_match = re.search(
             r'<script type="application/ld\+json">(.*?)</script>',

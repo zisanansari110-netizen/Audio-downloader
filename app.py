@@ -372,6 +372,7 @@ def add_seo_template_context():
         "site_base_url": base_url,
         "contact_email": _contact_email(),
         "support_url": _safe_support_url(),
+        "google_site_verification": os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip(),
         "instagram_handle": INSTAGRAM_HANDLE,
         "instagram_url": INSTAGRAM_URL,
         "seo_tool_pages": list(SEO_TOOL_PAGES.values()),

@@ -12,18 +12,23 @@
   <meta property="og:title" content="{{ title }}">
   <meta property="og:description" content="{{ description }}">
   <meta property="og:url" content="{{ canonical_url }}">
-  <meta property="og:image" content="{{ site_base_url }}/static/brand.svg">
-  <meta property="og:image:type" content="image/svg+xml">
-  <meta property="og:image:alt" content="ANILA Audio logo">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="{{ site_base_url }}/static/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ANILA Audio - Free MP3, WAV and Video Converter">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ title }}">
   <meta name="twitter:description" content="{{ description }}">
-  <meta name="twitter:image" content="{{ site_base_url }}/static/brand.svg">
+  <meta name="twitter:image" content="{{ site_base_url }}/static/og-image.png">
+  {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
   <link rel="canonical" href="{{ canonical_url }}">
   <title>{{ title }}</title>
   {% block meta %}{% endblock %}
   {% block structured_data %}{% endblock %}
   <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
+  <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/script.js" defer></script>
 <meta name="google-adsense-account" content="ca-pub-4473151747640960">
