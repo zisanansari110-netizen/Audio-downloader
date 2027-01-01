@@ -22,7 +22,7 @@
       }
     ]
   } %}
-  <script type="application/ld+json">{{ structured_data|tojson }}</script>
+  <script nonce="{{ csp_nonce }}" type="application/ld+json">{{ structured_data|tojson }}</script>
 {% endblock %}
 
 {% block content %}
@@ -68,11 +68,21 @@
           </div>
           <p class="field-help" id="linkHelp">Only direct public video links are supported for URL conversion. Private, protected, and social-platform media cannot be fetched.</p>
           <div class="link-format-row">
-            <div><label class="field-label" for="linkOutputFormat">AUDIO FORMAT</label></div>
-            <select class="format-select" id="linkOutputFormat" aria-label="Audio output format">
-              <option value="mp3">MP3</option>
-              <option value="wav">WAV</option>
-            </select>
+            <div>
+              <label class="field-label" for="linkOutputFormat">AUDIO FORMAT</label>
+              <select class="format-select" id="linkOutputFormat" aria-label="Audio output format">
+                <option value="mp3">MP3</option>
+                <option value="wav">WAV</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="linkAudioQuality">AUDIO QUALITY</label>
+              <select class="format-select" id="linkAudioQuality" aria-label="Audio quality">
+                <option value="192k">MP3 · 192 kb/s</option>
+                <option value="320k">MP3 · 320 kb/s</option>
+                <option value="128k">MP3 · 128 kb/s</option>
+              </select>
+            </div>
           </div>
           <label class="authorization-check"><input id="authorizationConfirm" type="checkbox"><span>I own this video or have permission to download and convert it.</span></label>
           <div class="link-actions">
@@ -106,6 +116,12 @@
               <select class="format-select" id="outputFormat">
                 <option value="mp3">MP3 · Compressed</option>
                 <option value="wav">WAV · Uncompressed</option>
+              </select>
+              <label class="format-label" for="audioQuality">AUDIO QUALITY</label>
+              <select class="format-select" id="audioQuality" aria-label="Audio quality">
+                <option value="192k">MP3 · 192 kb/s</option>
+                <option value="320k">MP3 · 320 kb/s</option>
+                <option value="128k">MP3 · 128 kb/s</option>
               </select>
               <p>Extract audio from a video you own or are authorized to use.</p>
               <button class="button button-primary convert-button" id="convertButton" type="button" disabled><span id="convertLabel">Choose a video to begin</span><span aria-hidden="true">↓</span></button>
@@ -194,12 +210,12 @@
             <li>Choose <strong>MP3</strong>, then start the conversion. The page reports upload and conversion progress.</li>
             <li>When conversion finishes, preview the audio if you like, then use the download button to save it.</li>
           </ol>
-          <p>The server encodes the first readable audio track as MP3 at 192 kb/s. MP3 is lossy: it reduces file size by discarding audio information, and converting a low-quality source cannot restore detail that is already missing. Some MP4 files contain no audio track or use codecs FFmpeg cannot read; those files cannot produce an MP3 here.</p>
+          <p>The server encodes the first readable audio track as MP3 at the selected quality: 128, 192, or 320 kb/s. MP3 is lossy: it reduces file size by discarding audio information, and converting a low-quality source cannot restore detail that is already missing. Some MP4 files contain no audio track or use codecs FFmpeg cannot read; those files cannot produce an MP3 here.</p>
         </article>
 
         <article class="guide-card" id="guide-wav">
           <h3>How to convert a video into WAV</h3>
-          <p>Follow the same upload steps, but select <strong>WAV · Uncompressed</strong> before starting. ANILA writes 16-bit PCM audio into a WAV container. WAV avoids the additional lossy compression used by MP3, which can be useful for editing or for software that expects PCM audio.</p>
+          <p>Follow the same upload steps, but select <strong>WAV · Uncompressed</strong> before starting. ANILA can write 16-bit or 24-bit PCM audio into a WAV container. WAV avoids the additional lossy compression used by MP3, which can be useful for editing or for software that expects PCM audio.</p>
           <p>Uncompressed audio usually takes substantially more storage than MP3, and WAV cannot improve the quality of a compressed or noisy source. Keep enough free space for the result. The actual file size depends on the source audio's duration, sample rate, and channel layout.</p>
         </article>
 
@@ -210,7 +226,7 @@
               <caption>Practical differences between the audio formats produced by ANILA</caption>
               <thead><tr><th scope="col">Consideration</th><th scope="col">MP3</th><th scope="col">WAV</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Encoding here</th><td>Lossy, 192 kb/s</td><td>Uncompressed 16-bit PCM</td></tr>
+                <tr><th scope="row">Encoding here</th><td>Lossy, 128/192/320 kb/s</td><td>Uncompressed 16-bit or 24-bit PCM</td></tr>
                 <tr><th scope="row">Typical file size</th><td>Smaller; convenient to store and share</td><td>Larger; depends on duration and source audio</td></tr>
                 <tr><th scope="row">Useful for</th><td>Listening, portable devices, and everyday sharing</td><td>Editing workflows that accept PCM audio</td></tr>
                 <tr><th scope="row">Quality note</th><td>Some audio information is discarded during encoding</td><td>No extra lossy encoding, but source quality is unchanged</td></tr>

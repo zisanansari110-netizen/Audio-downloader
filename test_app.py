@@ -161,13 +161,35 @@ class AnilaAppTests(unittest.TestCase):
         self.assertIn("@zishan_110 on Instagram", contact_page)
         self.assertNotRegex(contact_page, r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
 
-    def test_ad_verification_remains_but_no_ad_units_are_loaded(self):
+    def test_adsense_verification_and_auto_ads_loader_are_loaded(self):
         for path in ("/", "/about", "/contact", "/privacy", "/terms", "/copyright"):
             with self.subTest(path=path):
                 page = self.client.get(path).get_data(as_text=True)
                 self.assertIn('name="google-adsense-account" content="ca-pub-4473151747640960"', page)
-                self.assertNotRegex(page, r"(?i)adsbygoogle|adsbygoogle\.js|pagead/js/adsbygoogle")
-                self.assertNotIn('class="ad-slot"', page)
+                self.assertRegex(page, r"(?i)pagead2\.googlesyndication\.com/pagead/js/adsbygoogle\.js\?client=ca-pub-4473151747640960")
+
+    def test_security_headers_use_nonce_based_csp(self):
+        response = self.client.get("/")
+        csp = response.headers.get("Content-Security-Policy", "")
+        nonce_match = re.search(r"'nonce-([A-Za-z0-9_-]+)'", csp)
+        self.assertIsNotNone(nonce_match)
+        nonce = nonce_match.group(1)
+        self.assertIn(f"nonce=\"{nonce}\"", response.get_data(as_text=True))
+        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertNotIn("'unsafe-inline'", csp)
+
+    def test_invalid_audio_quality_is_rejected(self):
+        response = self.client.post(
+            "/api/convert",
+            data={
+                "format": "mp3",
+                "quality": "999k",
+                "file": (io.BytesIO(self.video_bytes), "sample.mp4"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("quality", response.get_json()["error"].lower())
 
     def test_rendered_internal_links_and_fragment_targets_resolve(self):
         pages = ("/", "/about", "/contact", "/privacy", "/terms", "/copyright")
@@ -228,7 +250,7 @@ class AnilaAppTests(unittest.TestCase):
 
         home_page = self.client.get("/").get_data(as_text=True)
         schema_match = re.search(
-            r'<script type="application/ld\+json">(.*?)</script>',
+            r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>',
             home_page,
         )
         self.assertIsNotNone(schema_match)
@@ -461,6 +483,36 @@ class AnilaAppTests(unittest.TestCase):
                 self.assertIn("attachment", attachment.headers["Content-Disposition"])
                 self.assertGreater(len(attachment.data), 0)
                 attachment.close()
+
+    def test_audio_quality_options_are_applied_to_the_output(self):
+        response = self.client.post(
+            "/api/convert",
+            data={
+                "format": "mp3",
+                "quality": "320k",
+                "file": (io.BytesIO(self.video_bytes), "sample.mp4"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 202)
+        job_id = response.get_json()["job_id"]
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            job = self.client.get(f"/api/jobs/{job_id}").get_json()
+            if job["state"] in {"done", "error"}:
+                break
+            time.sleep(0.1)
+        self.assertEqual(job["state"], "done", job.get("error"))
+
+        inspected = subprocess.run(
+            [anila._ffmpeg_executable(), "-hide_banner", "-i", str(anila.CONVERTED_DIR / f"{job_id}.mp3")],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        self.assertIn("320 kb/s", inspected.stderr)
 
     def test_video_upload_converts_to_each_supported_container(self):
         expected_mime_types = {

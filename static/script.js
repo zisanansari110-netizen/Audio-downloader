@@ -20,6 +20,29 @@
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  const configureAudioQuality = (formatSelectId, qualitySelectId) => {
+    const formatSelect = byId(formatSelectId);
+    const qualitySelect = byId(qualitySelectId);
+    if (!formatSelect || !qualitySelect) return;
+    const renderOptions = () => {
+      const isWav = formatSelect.value === "wav";
+      const options = isWav
+        ? [["pcm_s16le", "WAV · 16-bit PCM"], ["pcm_s24le", "WAV · 24-bit PCM"]]
+        : [["192k", "MP3 · 192 kb/s"], ["320k", "MP3 · 320 kb/s"], ["128k", "MP3 · 128 kb/s"]];
+      qualitySelect.replaceChildren(...options.map(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        return option;
+      }));
+    };
+    formatSelect.addEventListener("change", renderOptions);
+    renderOptions();
+  };
+
+  configureAudioQuality("outputFormat", "audioQuality");
+  configureAudioQuality("linkOutputFormat", "linkAudioQuality");
+
   const showToast = (message) => {
     const toast = byId("toast");
     if (!toast) return;
@@ -222,9 +245,11 @@
     convertButton.addEventListener("click", () => {
       if (!selectedFile) return;
       const format = byId("outputFormat").value;
+      const quality = byId("audioQuality").value;
       const formData = new FormData();
       formData.append("file", selectedFile, selectedFile.name);
       formData.append("format", format);
+      formData.append("quality", quality);
       const result = byId("conversionResult");
       const status = byId("uploadStatus");
       const originalLabel = convertButton.innerHTML;
@@ -475,6 +500,7 @@
             return;
           }
           const format = byId("linkOutputFormat").value;
+          const quality = byId("linkAudioQuality").value;
           checkLinkButton.firstChild.textContent = "Preparing audio… ";
           setStatus(byId("linkStatus"), "Downloading and converting the authorized media link…");
           updateLinkProgress(2, "Downloading authorized video");
@@ -482,7 +508,7 @@
           const convertResponse = await fetch("/api/convert-link", {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({ url, format, authorized: true }),
+            body: JSON.stringify({ url, format, quality, authorized: true }),
           });
           const jobStart = await readJson(convertResponse);
 

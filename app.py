@@ -1,10 +1,11 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import http.client
 import ipaddress
 import logging
 import os
 import re
+import secrets
 import socket
 import ssl
 import subprocess
@@ -16,7 +17,7 @@ from typing import Callable
 from urllib.parse import urljoin, urlsplit
 from xml.sax.saxutils import escape
 
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, g, jsonify, render_template, request, send_file
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
@@ -43,6 +44,9 @@ OUTPUT_MIME_TYPES = {
 }
 OUTPUT_RETENTION_SECONDS = 24 * 60 * 60
 CONVERSION_TIMEOUT_SECONDS = 20 * 60
+MAX_CONCURRENT_CONVERSIONS = 2
+MP3_BITRATE_OPTIONS = {"128k", "192k", "320k"}
+WAV_CODEC_OPTIONS = {"pcm_s16le", "pcm_s24le"}
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES + 1024 * 1024
@@ -51,6 +55,7 @@ app.logger.setLevel(logging.INFO)
 
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
+_conversion_slots = threading.BoundedSemaphore(MAX_CONCURRENT_CONVERSIONS)
 
 
 class _PinnedHTTPConnection(http.client.HTTPConnection):
@@ -130,6 +135,7 @@ def _cleanup_old_files() -> None:
 
 @app.before_request
 def cleanup_expired_media() -> None:
+    g.csp_nonce = secrets.token_urlsafe(16)
     _cleanup_old_files()
 
 
@@ -139,11 +145,18 @@ def add_security_headers(response):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    nonce = getattr(g, "csp_nonce", "")
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; "
-        "style-src 'self'; script-src 'self' https://www.googletagmanager.com; "
+        "default-src 'self'; "
+        "img-src 'self' data: https://pagead2.googlesyndication.com; "
+        "media-src 'self' blob:; "
+        "style-src 'self'; "
+        f"script-src 'nonce-{nonce}' 'self' https://www.googletagmanager.com "
+        "https://pagead2.googlesyndication.com; "
         "connect-src 'self' https://www.google-analytics.com https://analytics.google.com "
-        "https://stats.g.doubleclick.net; "
+        "https://stats.g.doubleclick.net https://pagead2.googlesyndication.com; "
+        "frame-src 'self' https://googleads.g.doubleclick.net "
+        "https://tpc.googlesyndication.com; "
         "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     )
     return response
@@ -155,6 +168,7 @@ def add_seo_template_context():
     return {
         "canonical_url": f"{base_url}{request.path}",
         "site_base_url": base_url,
+        "csp_nonce": getattr(g, "csp_nonce", ""),
     }
 
 
@@ -311,7 +325,7 @@ def about():
             ),
             (
                 "How conversion works",
-                "The application sends an uploaded video to its server and processes it with FFmpeg. Audio extraction selects the first available audio stream; MP3 is encoded at 192 kb/s, while WAV uses uncompressed 16-bit PCM. Video output uses H.264 for MP4, MOV, and MKV, or VP8 for WebM. Codec support can vary with the input.",
+                "The application sends an uploaded video to its server and processes it with FFmpeg. Audio extraction selects the first available audio stream; MP3 can be encoded at 128, 192, or 320 kb/s, while WAV can use uncompressed 16-bit or 24-bit PCM. Video output uses H.264 for MP4, MOV, and MKV, or VP8 for WebM. Codec support can vary with the input.",
             ),
             (
                 "Supported sources and limits",
@@ -375,11 +389,11 @@ def privacy():
             ),
             (
                 "Browser storage",
-                "Audio conversion history and the selected color theme are saved in this browser's local storage. History contains the output filename, format, size, creation time, and temporary job identifier—not the media bytes. Clearing site storage removes these browser-side entries. Video conversions are not added to that audio history.",
+                "Audio conversion history and the selected color theme are saved in this browser's local storage. History contains the output filename, format, size, creation time, and temporary job identifierâ€”not the media bytes. Clearing site storage removes these browser-side entries. Video conversions are not added to that audio history.",
             ),
             (
                 "Analytics, advertising, and hosting",
-                "The page loads a Google Analytics 4 tag configured with measurement ID G-048VQV6G7X. Google may receive usage and technical data according to the tag configuration, the account settings, and Google's applicable terms and privacy disclosures. The HTML also contains the AdSense publisher-verification meta tag for ca-pub-4473151747640960; this project does not load an AdSense ad-serving script or define ad units. The hosting provider may process request and operational logs. The site operator should review actual account settings, consent requirements, and provider terms and update this notice when configuration changes.",
+                "The page loads a Google Analytics 4 tag configured with measurement ID G-048VQV6G7X and an AdSense Auto Ads script for publisher ca-pub-4473151747640960. Google may receive usage and technical data according to the tag configuration, account settings, consent choices, and Google's applicable terms and privacy disclosures. Whether and where ads appear is controlled by the approved AdSense account and site configuration. The hosting provider may process request and operational logs. The site operator should review AdSense eligibility, consent requirements, and provider terms and update this notice when configuration changes.",
             ),
             (
                 "No account or third-party media API",
@@ -523,7 +537,7 @@ def check_url():
         message=(
             "Direct media link recognized. Confirm you own the video or have permission to download it."
             if direct_media
-            else "Link format checked. No media or metadata was fetched. Use the platform’s official site "
+            else "Link format checked. No media or metadata was fetched. Use the platformâ€™s official site "
                  "for public information; to convert authorized media, upload a local video file."
         ),
     )
@@ -612,6 +626,14 @@ def convert_link():
     output_format = str(payload.get("format", "mp3")).lower()
     if output_format not in AUDIO_OUTPUT_FORMATS:
         return jsonify(error="Choose MP3 or WAV as the output format."), 400
+    audio_quality = str(payload.get("quality", "192k")).strip().lower()
+    if output_format == "mp3":
+        if audio_quality not in MP3_BITRATE_OPTIONS:
+            return jsonify(error="Choose 128 kb/s, 192 kb/s, or 320 kb/s MP3 quality."), 400
+    elif audio_quality not in WAV_CODEC_OPTIONS:
+        audio_quality = "pcm_s16le"
+        if payload.get("quality") not in {None, "", "16-bit", "pcm_s16le"}:
+            return jsonify(error="Choose 16-bit or 24-bit WAV quality."), 400
 
     try:
         parsed, hostname = _parse_public_url(url_value)
@@ -644,10 +666,16 @@ def convert_link():
         "error": None,
         "filename": stem,
         "format": output_format,
+        "quality": audio_quality,
         "updated_at": time.time(),
     }
     with _jobs_lock:
         _jobs[job_id] = job
+
+    if not _conversion_slots.acquire(blocking=False):
+        with _jobs_lock:
+            _jobs.pop(job_id, None)
+        return jsonify(error="The converter is busy. Please wait and try again."), 503
 
     def download_and_convert():
         try:
@@ -657,7 +685,15 @@ def convert_link():
                 _set_job(job_id, progress=progress, message="Downloading authorized media.")
 
             _fetch_direct_media(parsed.geturl(), upload_path, update_download_progress)
-            _convert_job(job_id, upload_path, output_path, output_format, ffmpeg, progress_offset=25)
+            _convert_job(
+                job_id,
+                upload_path,
+                output_path,
+                output_format,
+                ffmpeg,
+                progress_offset=25,
+                audio_quality=audio_quality,
+            )
         except (ValueError, TimeoutError, RuntimeError) as exc:
             upload_path.unlink(missing_ok=True)
             output_path.unlink(missing_ok=True)
@@ -667,6 +703,8 @@ def convert_link():
             upload_path.unlink(missing_ok=True)
             output_path.unlink(missing_ok=True)
             _set_job(job_id, state="error", progress=0, message="", error="Could not process this direct media link.")
+        finally:
+            _conversion_slots.release()
 
     threading.Thread(
         target=download_and_convert,
@@ -731,6 +769,7 @@ def _convert_job(
     output_format: str,
     ffmpeg: str,
     progress_offset: int = 0,
+    audio_quality: str = "192k",
 ) -> None:
     progress_path = CONVERTED_DIR / f"{job_id}.progress"
     log_path = CONVERTED_DIR / f"{job_id}.log"
@@ -749,9 +788,9 @@ def _convert_job(
         _set_job(job_id, progress=progress_offset + 8, message=f"Converting {media_kind}.")
 
         if output_format == "mp3":
-            stream_args = ["-map", "0:a:0", "-vn", "-codec:a", "libmp3lame", "-b:a", "192k"]
+            stream_args = ["-map", "0:a:0", "-vn", "-codec:a", "libmp3lame", "-b:a", audio_quality]
         elif output_format == "wav":
-            stream_args = ["-map", "0:a:0", "-vn", "-codec:a", "pcm_s16le"]
+            stream_args = ["-map", "0:a:0", "-vn", "-codec:a", audio_quality]
         elif output_format == "webm":
             stream_args = [
                 "-map", "0:v:0", "-map", "0:a?",
@@ -834,6 +873,19 @@ def convert():
     output_format = request.form.get("format", "").lower()
     if output_format not in OUTPUT_FORMATS:
         return jsonify(error="Choose MP3, WAV, MP4, MOV, MKV, or WebM as the output format."), 400
+    audio_quality = request.form.get("quality", "").strip().lower()
+    if output_format == "mp3":
+        if not audio_quality:
+            audio_quality = "192k"
+        if audio_quality not in MP3_BITRATE_OPTIONS:
+            return jsonify(error="Choose 128 kb/s, 192 kb/s, or 320 kb/s MP3 quality."), 400
+    elif output_format == "wav":
+        if not audio_quality:
+            audio_quality = "pcm_s16le"
+        if audio_quality not in WAV_CODEC_OPTIONS:
+            return jsonify(error="Choose 16-bit or 24-bit WAV quality."), 400
+    else:
+        audio_quality = "192k"
 
     uploaded = request.files.get("file")
     if uploaded is None or not uploaded.filename:
@@ -867,13 +919,32 @@ def convert():
         "error": None,
         "filename": Path(original_name).stem[:80] or "anila-audio",
         "format": output_format,
+        "quality": audio_quality,
         "updated_at": time.time(),
     }
     with _jobs_lock:
         _jobs[job_id] = job
+    if not _conversion_slots.acquire(blocking=False):
+        upload_path.unlink(missing_ok=True)
+        with _jobs_lock:
+            _jobs.pop(job_id, None)
+        return jsonify(error="The converter is busy. Please wait and try again."), 503
+
+    def run_conversion():
+        try:
+            _convert_job(
+                job_id,
+                upload_path,
+                output_path,
+                output_format,
+                ffmpeg,
+                audio_quality=audio_quality,
+            )
+        finally:
+            _conversion_slots.release()
+
     thread = threading.Thread(
-        target=_convert_job,
-        args=(job_id, upload_path, output_path, output_format, ffmpeg),
+        target=run_conversion,
         daemon=True,
         name=f"anila-convert-{job_id[:8]}",
     )
