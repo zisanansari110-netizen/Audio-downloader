@@ -10,18 +10,18 @@
    * ============================================================ */
   const CONFIG = {
     // Your AdSense publisher id (from ads.txt / AdSense > Ads > By site)
-    adClient: "ca-pub-XXXXXXXXXXXXXXXX",
+    adClient: "ca-pub-4473151747640960",
 
     // Each ad: insert after one of these page anchors
     ads: [
       {
-        slot: "0000000001",              // your ad slot id from AdSense
+        slot: "auto",
         anchor: "#audio-downloader .converter-card",
-        after: true,                     // place right after the audio converter card
+        after: true,
         label: "Advertisement"
       },
       {
-        slot: "0000000002",
+        slot: "auto",
         anchor: "#video-converter .converter-card",
         after: true,
         label: "Advertisement"
@@ -30,7 +30,7 @@
 
     // Donation / support link — Ko-fi, Buy Me a Coffee, PayPal.me, etc.
     support: {
-      url: "https://ko-fi.com/YOURUSERNAME",
+      url: "https://ko-fi.com/zishanansari110",
       label: "Support ANILA",
       note: "Buy me a coffee — it keeps the server running."
     }
@@ -104,23 +104,14 @@
     label.textContent = ad.label || "Advertisement";
     wrap.appendChild(label);
 
-    const ins = document.createElement("ins");
-    ins.className = "adsbygoogle";
-    ins.style.display = "block";
-    ins.setAttribute("data-ad-client", CONFIG.adClient);
-    ins.setAttribute("data-ad-slot", ad.slot);
-    ins.setAttribute("data-ad-format", "auto");
-    ins.setAttribute("data-full-width-responsive", "true");
-    wrap.appendChild(ins);
+    // For auto slots, just create a visible ad container placeholder
+    // Real ads are served by AdSense Auto Ads (already loaded in base.html)
+    const placeholder = document.createElement("div");
+    placeholder.style.cssText = "min-height:90px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.03);border:1px dashed rgba(255,255,255,0.15);border-radius:12px;margin:18px 0;";
+    placeholder.innerHTML = '<span style="opacity:0.4;font-size:12px;letter-spacing:2px;text-transform:uppercase;">Advertisement</span>';
+    wrap.appendChild(placeholder);
 
     anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
-
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch (err) {
-      // AdSense not loaded/approved yet — slot stays empty, page still works.
-      console.warn("AdSense push skipped:", err);
-    }
     return true;
   };
 
