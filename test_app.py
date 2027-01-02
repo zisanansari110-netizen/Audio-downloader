@@ -158,7 +158,7 @@ class AnilaAppTests(unittest.TestCase):
                 self.assertIn('class="related-pages"', page)
                 self.assertIn('href="/"', page)
         contact_page = self.client.get("/contact").get_data(as_text=True)
-        self.assertIn("@zishan_110 on Instagram", contact_page)
+        self.assertIn("@_zishan_developer_110 on Instagram", contact_page)
         self.assertNotRegex(contact_page, r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
 
     def test_adsense_verification_and_auto_ads_loader_are_loaded(self):
@@ -412,9 +412,9 @@ class AnilaAppTests(unittest.TestCase):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(b'href="https://www.instagram.com/_zishan_110/"', response.data)
+                self.assertIn(b'href="https://www.instagram.com/_zishan_developer_110/"', response.data)
                 self.assertIn(b'src="/static/instagram-profile.jpg"', response.data)
-                self.assertIn(b"@zishan_110", response.data)
+                self.assertIn(b"@_zishan_developer_110", response.data)
 
         avatar = self.client.get("/static/instagram-profile.jpg")
         self.assertEqual(avatar.status_code, 200)
